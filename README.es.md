@@ -1,5 +1,7 @@
 # Servidor dedicado de Project Zomboid en Docker + panel web en Rust
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 🌐 [English](README.md) · [Português](README.pt-BR.md) · **Español**
 
 Servidor dedicado de **Project Zomboid (Build 42)** en Docker, con un **panel web de administración** ligero escrito en
@@ -139,6 +141,16 @@ data/                 (se crea al ejecutar, no versionado) juego instalado, mund
 ```
 
 Las pruebas del panel se ejecutan durante el build de la imagen (`cargo test`).
+
+## Contribuir
+
+Este es un proyecto **de código abierto** y **las contribuciones son bienvenidas**: reportes de errores, ideas,
+traducciones, documentación y código. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) y no dudes en abrir un issue o un
+pull request.
+
+## Licencia
+
+[MIT](LICENSE): libre para usar, modificar y redistribuir.
 
 ## Seguridad
 

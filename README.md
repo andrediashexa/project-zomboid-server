@@ -1,5 +1,7 @@
 # Project Zomboid dedicated server in Docker + Rust web panel
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 🌐 **English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
 A **Project Zomboid (Build 42)** dedicated server in Docker, with a lightweight **web admin panel** written in Rust.
@@ -137,6 +139,16 @@ data/                 (created at runtime, not versioned) game install, world, c
 ```
 
 The panel's tests run during the image build (`cargo test`).
+
+## Contributing
+
+This is an **open source** project and **contributions are welcome**: bug reports, ideas, translations (the panel UI is
+in Portuguese for now), documentation and code. See [CONTRIBUTING.md](CONTRIBUTING.md) and feel free to open an issue
+or a pull request.
+
+## License
+
+[MIT](LICENSE): free to use, modify and redistribute.
 
 ## Security
 
