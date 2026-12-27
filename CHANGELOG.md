@@ -7,14 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Changed
-- New visual identity from the brand kit, stored in `assets/branding/`: the web panel uses the logo, icons, favicon,
-  web app manifest, the Charcoal / Bone / Olive / Steel / Hazard Orange palette and the Barlow Condensed + Inter fonts;
-  the READMEs open with the project banner.
+## [1.2.0] - 2026-12-27
 
 ### Added
 - `MEM_LIMIT` sets the game container memory cap (default `6g`, previously fixed) and `CPUS` an optional CPU limit
-  (default `0`, no limit), both in `.env`.
+  (default `0`, no limit), both in `.env` (#21).
+
+### Changed
+- New visual identity from the brand kit, stored in `assets/branding/`: the web panel uses the logo, icons, favicon,
+  web app manifest, the Charcoal / Bone / Olive / Steel / Hazard Orange palette and the Barlow Condensed + Inter fonts;
+  the READMEs open with the project banner (#22).
 
 ## [1.1.0] - 2026-12-27
 
@@ -82,7 +84,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - World backup restore, safety snapshots and "start a new world" (#2).
 - Default login admin / admin with a mandatory change on first access (#3).
 
-[Unreleased]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v0.3.0...v0.4.0
