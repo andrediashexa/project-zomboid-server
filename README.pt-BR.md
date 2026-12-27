@@ -87,12 +87,16 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 | `GAME_LANG` | Idioma dos avisos de reinício enviados ao chat do jogo: `en`, `pt` ou `es`. |
 | `BIND_IP` | IP onde o jogo escuta (padrão `0.0.0.0`). |
 | `PANEL_BIND` | IP onde o painel escuta (padrão `127.0.0.1`). |
+| `BIND_IP6` | IPv6 onde o jogo escuta (padrão `::`, todos os endereços). |
+| `PANEL_BIND6` | IPv6 onde o painel escuta (padrão `::1`, só local). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Opcional: login inicial do painel, se não quiser `admin` / `admin`. |
 
 ¹ Aplicados só na primeira inicialização; depois, altere pelo painel (o `.ini` passa a mandar).
 
-Para portas adicionais (por exemplo, um IPv6 público), copie `docker-compose.override.example.yml` para
-`docker-compose.override.yml` e ajuste.
+**IPv6** funciona de fábrica no jogo e no painel: defina `BIND_IP6` / `PANEL_BIND6` com o IPv6 do servidor (os
+jogadores conectam em `[endereço]:16261` e o painel abre em `http://[endereço]:8090`). O painel roda numa rede Docker
+própria com IPv6 para enxergar o endereço real de cada visitante (o bloqueio de login é por pessoa). Se o host tiver
+IPv6 desativado, remova as linhas de porta com `[…]` do `docker-compose.yml`.
 
 ## Operação
 

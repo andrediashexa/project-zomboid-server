@@ -90,12 +90,16 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `GAME_LANG` | Idioma de los avisos de reinicio enviados al chat del juego: `en`, `pt` o `es`. |
 | `BIND_IP` | IP donde escucha el juego (por defecto `0.0.0.0`). |
 | `PANEL_BIND` | IP donde escucha el panel (por defecto `127.0.0.1`). |
+| `BIND_IP6` | IPv6 donde escucha el juego (por defecto `::`, todas las direcciones). |
+| `PANEL_BIND6` | IPv6 donde escucha el panel (por defecto `::1`, solo local). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Opcional: acceso inicial al panel en lugar de `admin` / `admin`. |
 
 ¹ Se aplican solo en el primer arranque; después, cámbialos en el panel (el `.ini` pasa a mandar).
 
-Para puertos adicionales (p. ej. una IPv6 pública), copia `docker-compose.override.example.yml` a
-`docker-compose.override.yml` y edítalo.
+**IPv6** funciona de serie en el juego y en el panel: define `BIND_IP6` / `PANEL_BIND6` con la IPv6 del servidor (los
+jugadores se conectan a `[dirección]:16261` y el panel abre en `http://[dirección]:8090`). El panel usa una red Docker
+propia con IPv6 para ver la dirección real de cada visitante (el bloqueo de login es por persona). Si el host tiene
+IPv6 desactivado, quita las líneas de puerto con `[…]` de `docker-compose.yml`.
 
 ## Operación
 

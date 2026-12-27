@@ -88,12 +88,16 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 | `GAME_LANG` | Language of the restart warnings sent to the in-game chat: `en`, `pt` or `es`. |
 | `BIND_IP` | IP the game listens on (default `0.0.0.0`). |
 | `PANEL_BIND` | IP the panel listens on (default `127.0.0.1`). |
+| `BIND_IP6` | IPv6 the game listens on (default `::`, all addresses). |
+| `PANEL_BIND6` | IPv6 the panel listens on (default `::1`, local only). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Optional initial panel login instead of `admin` / `admin`. |
 
 ¹ Applied only on first start; after that, change them in the panel (the `.ini` becomes the source of truth).
 
-For extra port bindings (e.g. a public IPv6), copy `docker-compose.override.example.yml` to
-`docker-compose.override.yml` and edit it.
+**IPv6** works out of the box for both the game and the panel: set `BIND_IP6` / `PANEL_BIND6` to the server's IPv6
+address (players connect to `[address]:16261`, the panel opens at `http://[address]:8090`). The panel runs on its own
+IPv6-enabled Docker network so it sees each visitor's real address (login lockout is per person). If the host has
+IPv6 disabled, remove the `[…]` port lines from `docker-compose.yml`.
 
 ## Operations
 

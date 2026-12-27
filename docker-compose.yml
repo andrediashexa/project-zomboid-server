@@ -8,6 +8,9 @@ services:
     ports:
       - "${BIND_IP:-0.0.0.0}:16261:16261/udp"
       - "${BIND_IP:-0.0.0.0}:16262:16262/udp"
+      # IPv6: o docker-proxy recebe em IPv6 e repassa ao container (o jogo só precisa de IPv4 por dentro)
+      - "[${BIND_IP6:-::}]:16261:16261/udp"
+      - "[${BIND_IP6:-::}]:16262:16262/udp"
     volumes:
       - ./data/server:/opt/pzserver
       - ./data/zomboid:/home/pz/Zomboid
@@ -25,11 +28,24 @@ services:
     env_file: .env
     environment:
       RCON_HOST: pz
+      LISTEN: "[::]:8090"   # dual-stack: IPv4 e IPv6
     ports:
       - "${PANEL_BIND:-127.0.0.1}:8090:8090"
+      - "[${PANEL_BIND6:-::1}]:8090:8090"
+    networks: [default, ipv6]
     volumes:
       - ./data/zomboid:/zomboid
+      - ./data/server:/pzserver:ro   # leitura dos mods baixados (mod.info)
     depends_on: [pz]
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+
+networks:
+  # Rede com IPv6 só para o painel: assim ele vê o endereço IPv6 real de quem acessa
+  # (bloqueio de login por endereço funciona por pessoa, não por "todo mundo em IPv6").
+  ipv6:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: ${PANEL_IPV6_SUBNET:-fd7a:6d62:7a6f::/64}
