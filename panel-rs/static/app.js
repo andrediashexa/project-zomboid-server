@@ -21,6 +21,61 @@ function h(tag, props, ...kids) {
   return el;
 }
 const $ = (s, r = document) => r.querySelector(s);
+
+// ============================================================ ícones (traço fino, desenhados para o painel)
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-6h4v6h5V9"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  puzzle: '<path d="M4 8h4V6.5a2 2 0 0 1 4 0V8h4v4h1.5a2 2 0 0 1 0 4H16v4H4v-4h1.5a2 2 0 0 0 0-4H4z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>',
+  file: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/>',
+  logout: '<path d="M9 4H5v16h4"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/>',
+  save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="5"/>',
+  restart: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 14h10l1-14"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><path d="M12 19.5h.01"/>',
+  shield: '<path d="m12 3 8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  dots: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+  skull: '<path d="M12 3a8 8 0 0 0-8 8c0 3 1.5 5 3.5 6v3h9v-3c2-1 3.5-3 3.5-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/><path d="M10.5 20v-2M13.5 20v-2"/>',
+  backpack: '<path d="M6 9a6 6 0 0 1 12 0v12H6z"/><path d="M9 4.5V3h6v1.5"/><path d="M6 14h12"/>',
+  leaf: '<path d="M5 19C5 10 11 5 20 5c0 9-5 15-14 15"/><path d="m5 19 7-7"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  car: '<path d="M3 16v-4l2-5h14l2 5v4"/><path d="M3 16h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+  paw: '<path d="M12 13c-3 0-5.5 3-5.5 5.5 0 1.5 1 2 2.5 2h6c1.5 0 2.5-.5 2.5-2C17.5 16 15 13 12 13z"/><circle cx="6" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><circle cx="18" cy="10" r="1.8"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+function icon(n, size = 18) {
+  const s = document.createElement('span');
+  s.className = 'ico';
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[n] || IC.dots}</svg>`;
+  return s;
+}
+// ícone de cada categoria das telas Servidor / Regras do mundo (os ids vêm do backend)
+const CAT_IC = {
+  principais: 'star', geral: 'sliders', jogadores: 'user', pvp: 'crosshair', safehouse: 'home', chat: 'chat',
+  mundo: 'globe', mods: 'puzzle', saves: 'save', rede: 'wifi', anticheat: 'shield', outros: 'dots',
+  populacao: 'users', zumbis: 'skull', tempo: 'clock', loot: 'backpack', natureza: 'leaf', personagem: 'heart',
+  combate: 'crosshair', veiculos: 'car', animais: 'paw', mapa: 'map', xp: 'trend',
+};
+document.addEventListener('DOMContentLoaded', () => {
+  for (const el of document.querySelectorAll('[data-ic]')) el.prepend(icon(el.dataset.ic));
+});
 // replaceChildren aceitando listas aninhadas e ignorando null/false (usado em todo o app)
 {
   const rc = Element.prototype.replaceChildren;
@@ -135,6 +190,7 @@ function renderChrome() {
   if (!ST) return;
   const [cls, label] = STATE[ST.status.state] || STATE.offline;
   $('#srv-name').textContent = ST.name;
+  $('#panel-ver').textContent = ST.version ? 'v' + ST.version : '';
   document.title = `${ST.name} · ${t('Painel')}`;
   const ss = $('#side-status');
   ss.replaceChildren(h('span', { class: 'dot ' + cls }), h('span', { class: 'txt' }, label + (ST.status.state === 'online' ? ' · ' + t('{0} online', ST.status.players.length) : '')));
@@ -151,12 +207,12 @@ function renderChrome() {
       h('span', { class: 'grow' }, h('b', {}, ST.pending.kind === 'stop' ? t('Desligamento agendado') : t('Reinício agendado')), ` · ${tS(ST.pending.msg)} · ${t('executa em')} `, h('b', { class: 'cd', 'data-at': ST.pending.at }, countdown(ST.pending.at))),
       h('button', { class: 'btn btn-sm', onclick: () => run(() => api('/server/cancel', { method: 'POST' })).then(pollStatus) }, t('Cancelar'))));
   } else if (ST.restart_needed) {
-    b.append(h('div', { class: 'alert alert-info' }, 'ℹ',
+    b.append(h('div', { class: 'alert alert-info' },
       h('span', { class: 'grow' }, t('Há configurações salvas que só passam a valer depois de reiniciar o servidor.')),
       h('button', { class: 'btn btn-sm', onclick: () => restartFlow() }, t('Reiniciar…'))));
   }
   if (ST.default_pass) {
-    b.append(h('div', { class: 'alert alert-bad' }, '🔓',
+    b.append(h('div', { class: 'alert alert-bad' },
       h('span', { class: 'grow' }, h('b', {}, t('O painel está com a senha padrão admin / admin.')), t(' Qualquer pessoa na rede pode entrar e controlar o servidor.')),
       h('button', { class: 'btn btn-sm', onclick: changePassword }, t('Alterar senha'))));
   }
@@ -190,12 +246,12 @@ function serverButtons(compact) {
   const s = ST.status.state;
   const lbl = x => h('span', { class: compact ? 'lbl' : '' }, x);
   if (s === 'online') return [
-    h('button', { class: 'btn btn-sm', title: t('Salvar o mundo agora'), onclick: () => run(() => api('/server/save', { method: 'POST' })) }, '💾', lbl(t('Salvar'))),
-    h('button', { class: 'btn btn-sm', disabled: !!ST.pending, onclick: () => restartFlow() }, '⟳', lbl(t('Reiniciar'))),
-    h('button', { class: 'btn btn-sm btn-danger', disabled: !!ST.pending, onclick: () => stopFlow() }, '■', lbl(t('Parar'))),
+    h('button', { class: 'btn btn-sm', title: t('Salvar o mundo agora'), onclick: () => run(() => api('/server/save', { method: 'POST' })) }, icon('save', 16), lbl(t('Salvar'))),
+    h('button', { class: 'btn btn-sm', disabled: !!ST.pending, onclick: () => restartFlow() }, icon('restart', 16), lbl(t('Reiniciar'))),
+    h('button', { class: 'btn btn-sm btn-danger', disabled: !!ST.pending, onclick: () => stopFlow() }, icon('stop', 16), lbl(t('Parar'))),
   ];
   if (s === 'starting') return [h('span', { class: 'badge badge-warn' }, h('span', { class: 'spinner' }), ' ', tS(ST.status.phase) || t('Iniciando…'))];
-  return [h('button', { class: 'btn btn-sm btn-primary', onclick: startServer }, '▶', lbl(t('Iniciar')))];
+  return [h('button', { class: 'btn btn-sm btn-primary', onclick: startServer }, icon('play', 16), lbl(t('Iniciar')))];
 }
 
 const DELAYS = [{ v: '0', l: t('Agora') }, { v: '1', l: t('Em 1 minuto') }, { v: '5', l: t('Em 5 minutos') }, { v: '10', l: t('Em 10 minutos') }, { v: '15', l: t('Em 15 minutos') }];
@@ -305,11 +361,12 @@ async function pageDashboard(v) {
 
   const quick = h('div', { class: 'card' }, h('h2', {}, t('Atalhos')),
     h('div', { class: 'stack' },
-      [['#/servidor', '⚙', t('Configurações do servidor'), t('Nome, senha, PvP, safehouses, chat…')],
-       ['#/mundo', '🌎', t('Regras do mundo'), t('Zumbis, loot, água e luz, XP…')],
-       ['#/console', '⌨', 'Console', t('Logs ao vivo e comandos de admin')],
-       ['#/backups', '💾', 'Backups', t('Mundos e configurações salvas')]].map(([href, ic, ti, d]) =>
-        h('a', { href, class: 'player-chip', style: { textDecoration: 'none', color: 'inherit' } }, h('span', { style: { fontSize: '18px' } }, ic), h('div', { class: 'grow' }, h('div', {}, ti), h('small', {}, d)), '›'))));
+      [['#/servidor', 'server', t('Configurações do servidor'), t('Nome, senha, PvP, safehouses, chat…')],
+       ['#/mundo', 'globe', t('Regras do mundo'), t('Zumbis, loot, água e luz, XP…')],
+       ['#/mods', 'puzzle', t('Mods da Oficina da Steam'), t('Cole o link, o ID ou uma coleção do Workshop')],
+       ['#/console', 'terminal', 'Console', t('Logs ao vivo e comandos de admin')],
+       ['#/backups', 'archive', 'Backups', t('Mundos e configurações salvas')]].map(([href, ic, ti, d]) =>
+        h('a', { href, class: 'shortcut' }, icon(ic, 20), h('div', {}, h('b', {}, ti), h('small', {}, d))))));
 
   v.replaceChildren(h('div', { class: 'grid g2' },
     hero,
@@ -604,7 +661,7 @@ async function pageSettings(v, file) {
       const list = opts.filter(o => inCat(o, c.id));
       const dirty = list.some(o => o.id in changes);
       return h('button', { class: c.id === cat && !query ? 'active' : '', onclick: () => { cat = c.id; sessionStorage.setItem('pz-cat-' + file, cat); query = ''; search.value = ''; drawCats(); drawContent(); window.scrollTo({ top: 0 }); } },
-        h('span', { class: 'ic' }, c.icon), h('span', { class: 'nm' }, t(c.name)), dirty ? h('span', { class: 'chg', title: t('Alterações não salvas') }) : h('span', { class: 'ct' }, list.length));
+        icon(CAT_IC[c.id] || 'dots', 17), h('span', { class: 'nm' }, t(c.name)), dirty ? h('span', { class: 'chg', title: t('Alterações não salvas') }) : h('span', { class: 'ct' }, list.length));
     }));
   }
 
@@ -617,7 +674,7 @@ async function pageSettings(v, file) {
 
   function control(o, row) {
     const val = cur(o);
-    if (o.locked) return h('div', { class: 'row nowrap' }, h('input', { type: 'text', value: o.secret ? '••••••••' : val, disabled: true, style: { width: '160px' } }), h('span', { title: t('Gerenciado automaticamente pelo container (docker). Alterar aqui quebraria a conexão.') }, '🔒'));
+    if (o.locked) return h('div', { class: 'row nowrap' }, h('input', { type: 'text', value: o.secret ? '••••••••' : val, disabled: true, style: { width: '160px' } }), h('span', { title: t('Gerenciado automaticamente pelo container (docker). Alterar aqui quebraria a conexão.'), class: 'badge' }, t('automático')));
     switch (o.kind) {
       case 'bool': {
         const cb = h('input', { type: 'checkbox', checked: val === 'true', onchange: e => setVal(o, e.target.checked ? 'true' : 'false', row) });
@@ -663,7 +720,7 @@ async function pageSettings(v, file) {
     else if (isMod(o)) badges.push(h('span', { class: 'badge badge-info', title: t('Diferente do padrão do jogo: ') + fmtVal(o, o.default) }, 'alterado'));
     if (o.locked) badges.push(h('span', { class: 'badge' }, t('automático')));
     const aux = [];
-    if (o.id in changes) aux.push(h('button', { class: 'btn btn-xs btn-ghost', onclick: () => setVal(o, o.value, row) }, t('↶ Desfazer')));
+    if (o.id in changes) aux.push(h('button', { class: 'btn btn-xs btn-ghost', onclick: () => setVal(o, o.value, row) }, t('Desfazer')));
     if (!o.locked && o.default != null && !sameVal(o, cur(o), o.default)) aux.push(h('button', { class: 'btn btn-xs btn-ghost', title: t('Voltar ao padrão do jogo'), onclick: () => setVal(o, o.default, row) }, t('Padrão: {0}', fmtVal(o, o.default))));
     const range = isNumKind(o.kind) && (o.min != null || o.max != null) ? t('{0} a {1}', o.min ?? '−∞', o.max ?? '∞') : '';
     row.append(
@@ -690,10 +747,10 @@ async function pageSettings(v, file) {
     }
     content.replaceChildren(
       h('div', { class: 'toolbar' }, h('div', { class: 'search' }, search), h('label', { class: 'chk' }, modChk, t('Só o que difere do padrão'))),
-      file === 'sandbox' && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, t('As regras do mundo passam a valer após reiniciar o servidor. Algumas (quantidade de zumbis, loot) só afetam áreas ainda não exploradas.'))),
-      file === 'ini' && cat === 'principais' && !query && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, t('A maioria das opções do servidor pode ser aplicada na hora com “Recarregar opções”; outras exigem reiniciar.'))),
+      file === 'sandbox' && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, h('span', {}, t('As regras do mundo passam a valer após reiniciar o servidor. Algumas (quantidade de zumbis, loot) só afetam áreas ainda não exploradas.'))),
+      file === 'ini' && cat === 'principais' && !query && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, h('span', {}, t('A maioria das opções do servidor pode ser aplicada na hora com “Recarregar opções”; outras exigem reiniciar.'))),
       list.length ? groups.map(([c, l]) => [
-        (query || groups.length > 1) && h('div', { class: 'group-title' }, h('h3', { style: { margin: 0 } }, c.icon + ' ' + t(c.name)), h('span', { class: 'badge' }, l.length)),
+        (query || groups.length > 1) && h('div', { class: 'group-title' }, h('h3', { class: 'row', style: { margin: 0, gap: '8px' } }, icon(CAT_IC[c.id] || 'dots', 18), t(c.name)), h('span', { class: 'badge' }, l.length)),
         h('div', { class: 'fields' }, l.map(field)),
       ]) : h('div', { class: 'card empty' }, query ? t('Nada encontrado para “{0}”.', query) : t('Nenhuma opção aqui difere do padrão.')));
   }
@@ -776,7 +833,7 @@ async function pageSpawn(v) {
     if (r) { Object.assign(orig, state); draw(); if (ST?.status.state === 'online') { if (await confirmBox(t('Aplicar'), t('As cidades de nascimento valem após reiniciar o servidor. Reiniciar agora?'), t('Reiniciar…'))) restartFlow(); } }
   }
   v.replaceChildren(h('div', { class: 'stack', style: { gap: '16px' } },
-    h('div', { class: 'alert alert-info' }, 'ℹ', h('span', {}, t('Escolha em quais cidades os jogadores podem nascer. Se só uma estiver marcada, todos começam juntos nela.'))),
+    h('div', { class: 'alert alert-info' }, h('span', {}, t('Escolha em quais cidades os jogadores podem nascer. Se só uma estiver marcada, todos começam juntos nela.'))),
     grid, h('div', { class: 'row' }, saveBtn, h('a', { href: '#/servidor', class: 'btn btn-ghost' }, t('Ponto fixo por coordenadas (SpawnPoint) →')))));
   draw();
 }
@@ -839,8 +896,8 @@ async function pageMods(v) {
   go.onclick = find;
   input.addEventListener('keydown', e => e.key === 'Enter' && find());
 
-  const thumb = (url, size = 56) => url ? h('img', { class: 'mod-thumb', src: url, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', style: { width: size + 'px', height: size + 'px' } }) : h('div', { class: 'mod-thumb', style: { width: size + 'px', height: size + 'px' } }, '🧩');
-  const compat = m => m?.b42 ? h('span', { class: 'badge badge-acc', title: t('O autor marcou o mod como compatível com o Build 42') }, 'B42 ✔')
+  const thumb = (url, size = 56) => url ? h('img', { class: 'mod-thumb', src: url, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', style: { width: size + 'px', height: size + 'px' } }) : h('div', { class: 'mod-thumb', style: { width: size + 'px', height: size + 'px' } }, 'M');
+  const compat = m => m?.b42 ? h('span', { class: 'badge badge-acc', title: t('O autor marcou o mod como compatível com o Build 42') }, 'B42')
     : m ? h('span', { class: 'badge badge-warn', title: t('O autor não marcou compatibilidade com o Build 42. Pode não funcionar.') }, t('B42 não indicado')) : null;
 
   async function pick(found, fromSearch) {
@@ -928,8 +985,8 @@ async function pageMods(v) {
               it.mod_ids.length ? it.mod_ids.map(id => h('label', { class: 'chk' + (it.local && !localIds.has(id) ? ' warn' : ''), title: it.local && !localIds.has(id) ? t('Não existe nos arquivos baixados deste mod') : '' },
                 h('input', { type: 'checkbox', checked: it.on.has(id), onchange: e => setMod(it, id, e.target.checked) }), h('code', {}, id)))
                 : h('span', { class: 'mut', style: { fontSize: '12.5px' } }, t('Mod IDs aparecem aqui depois do download (reinicie o servidor).')),
-              it.maps.map(mp => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: it.onMaps.has(mp), onchange: e => setMap(it, mp, e.target.checked) }), '🗺 ' + mp)))),
-          h('button', { class: 'btn btn-sm btn-ghost', title: t('Remover'), onclick: () => remove(it) }, '🗑'));
+              it.maps.map(mp => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: it.onMaps.has(mp), onchange: e => setMap(it, mp, e.target.checked) }), icon('map', 14), mp)))),
+          h('button', { class: 'btn btn-sm btn-ghost', onclick: () => remove(it), title: t('Remover'), 'aria-label': t('Remover') }, icon('trash', 16)));
       })) : h('div', { class: 'empty' }, t('Nenhum mod ainda. Cole o link de um mod acima para começar.')));
 
     orderCard.hidden = order.length < 2 && order.every(id => owner(id));
@@ -966,7 +1023,7 @@ async function pageSchedule(v) {
   const timeIn = h('input', { type: 'time', value: '05:00' });
   const warnSel = h('select', { onchange: e => warn = +e.target.value }, [0, 1, 5, 10, 15].map(m => h('option', { value: m, selected: m === warn }, m ? t('{0} minuto(s) antes', m) : t('Sem aviso'))));
   const draw = () => {
-    list.replaceChildren(...(times.length ? times.map((tm, i) => h('div', { class: 'player-chip' }, h('span', { style: { fontSize: '18px' } }, '🕒'), h('b', { class: 'grow' }, t('Todo dia às {0}', tm)),
+    list.replaceChildren(...(times.length ? times.map((tm, i) => h('div', { class: 'player-chip' }, icon('clock'), h('b', { class: 'grow' }, t('Todo dia às {0}', tm)),
       h('button', { class: 'btn btn-xs btn-danger', onclick: () => { times.splice(i, 1); draw(); } }, t('Remover')))) : [h('div', { class: 'empty' }, t('Nenhum reinício automático configurado.'))]));
   };
   const save = async () => {
@@ -1007,8 +1064,8 @@ async function pageBackups(v) {
     await load();
     return r;
   };
-  const parts = s => [s.world && ['🌎', t('Mundo')], s.db && ['👤', t('Contas')], s.config && ['⚙', 'Config.']].filter(Boolean)
-    .map(([i, l]) => h('span', { class: 'badge' }, i + ' ' + l));
+  const parts = s => [s.world && t('Mundo'), s.db && t('Contas'), s.config && 'Config.'].filter(Boolean)
+    .map(l => h('span', { class: 'badge' }, l));
 
   const restore = async s => {
     const opts = [
@@ -1026,7 +1083,7 @@ async function pageBackups(v) {
         return h('label', { class: 'restore-opt' + (avail ? '' : ' off') }, h('span', { class: 'switch' }, cb, h('span')),
           h('div', {}, h('b', {}, title, avail ? '' : t(' (não incluído neste backup)')), h('div', { class: 'mut' }, desc)));
       }),
-      h('div', { class: 'alert alert-info' }, t('🛟 Antes de restaurar, o painel guarda uma cópia completa do estado atual. Se mudar de ideia, é só restaurar essa cópia.')));
+      h('div', { class: 'alert alert-info' }, t('Antes de restaurar, o painel guarda uma cópia completa do estado atual. Se mudar de ideia, é só restaurar essa cópia.')));
     const ok = await modal({ title: t('Restaurar backup'), body, actions: [{ label: t('Cancelar'), value: null }, { label: t('Restaurar'), cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(boxes).map(([k, b]) => [k, b.checked])) }] });
     if (!ok) return;
     if (!ok.world && !ok.db && !ok.config) return toast('Nada selecionado.', 'bad');
@@ -1069,14 +1126,14 @@ async function pageBackups(v) {
     const idle = W.idle, cur = W.current, online = ST?.status.state === 'online' || ST?.status.state === 'starting';
     worldCard.replaceChildren(
       h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, t('Mundo atual')),
-        h('button', { class: 'btn btn-sm', disabled: !idle || !cur.exists, onclick: snapshot, title: t('Guarda uma cópia completa (mundo, contas e configuração) em old-worlds') }, t('📸 Fazer cópia agora')),
-        h('button', { class: 'btn btn-sm btn-danger', disabled: !idle || !cur.exists, onclick: newWorld }, t('🌱 Começar mundo novo'))),
+        h('button', { class: 'btn btn-sm', disabled: !idle || !cur.exists, onclick: snapshot, title: t('Guarda uma cópia completa (mundo, contas e configuração) em old-worlds') }, t('Fazer cópia agora')),
+        h('button', { class: 'btn btn-sm btn-danger', disabled: !idle || !cur.exists, onclick: newWorld }, t('Começar mundo novo'))),
       h('div', { class: 'stats', style: { marginTop: '12px' } },
         h('div', { class: 'stat' }, h('small', {}, t('Último salvamento')), h('b', {}, cur.exists ? rel(cur.mtime) : t('Nenhum mundo ainda'))),
         h('div', { class: 'stat' }, h('small', {}, t('Tamanho')), h('b', {}, cur.exists ? fmtBytes(cur.size) : '—')),
         h('div', { class: 'stat' }, h('small', {}, t('Pasta')), h('b', { style: { fontSize: '13px' } }, h('code', {}, cur.path)))),
       W.busy ? h('div', { class: 'alert alert-info', style: { marginTop: '12px' } }, h('span', { class: 'spinner' }), tS(W.busy)) :
-      idle ? h('div', { class: 'alert alert-ok', style: { marginTop: '12px' } }, t('✔ Servidor parado: pode restaurar backups ou trocar o mundo.')) :
+      idle ? h('div', { class: 'alert alert-ok', style: { marginTop: '12px' } }, t('Servidor parado: pode restaurar backups ou trocar o mundo.')) :
         h('div', { class: 'alert alert-warn', style: { marginTop: '12px' } },
           h('span', { class: 'grow' }, online ? t('Para restaurar ou trocar o mundo, pare o servidor primeiro. Assim nada é perdido nem corrompido.') : t('Aguardando o servidor ficar totalmente parado…')),
           online && h('button', { class: 'btn btn-sm', onclick: stopFlow }, t('⏹ Parar servidor'))));
@@ -1092,7 +1149,7 @@ async function pageBackups(v) {
         [t('Tamanho'), s => fmtBytes(s.size)],
         ['', s => h('div', { class: 'row nowrap', style: { justifyContent: 'flex-end' } },
           h('button', { class: 'btn btn-xs btn-primary', disabled: !idle || !(s.world || s.db || s.config), title: idle ? '' : t('Pare o servidor primeiro'), onclick: () => restore(s) }, t('Restaurar…')),
-          s.kind === 'snapshot' ? h('button', { class: 'btn btn-xs btn-ghost', title: t('Apagar'), onclick: () => del(s) }, '🗑') : null)],
+          s.kind === 'snapshot' ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => del(s), title: t('Apagar'), 'aria-label': t('Apagar') }, icon('trash', 16)) : null)],
       ], t('Nenhum backup ainda. O primeiro é criado quando o servidor iniciar.'), 'bk'));
     cfgCard.replaceChildren(h('h2', {}, t('Histórico de configurações')),
       h('p', { class: 'mut', style: { marginTop: 0 } }, t('Toda vez que uma configuração é salva pelo painel, a versão anterior fica guardada aqui.')),
@@ -1139,7 +1196,7 @@ async function pageFiles(v) {
   };
   ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
   v.replaceChildren(
-    h('div', { class: 'alert alert-warn', style: { marginBottom: '14px' } }, '⚠', h('span', {}, t('Modo avançado. Prefira as telas “Servidor” e “Regras do mundo”, que validam cada valor.'))),
+    h('div', { class: 'alert alert-warn', style: { marginBottom: '14px' } }, h('span', {}, t('Modo avançado. Prefira as telas “Servidor” e “Regras do mundo”, que validam cada valor.'))),
     tabs, h('div', { class: 'row', style: { marginBottom: '8px' } }, pathEl, h('span', { class: 'sp' }), h('small', { class: 'mut' }, t('Ctrl+S para salvar')), h('button', { class: 'btn btn-primary btn-sm', onclick: save }, t('Salvar'))), ta);
   await load('ini');
 }

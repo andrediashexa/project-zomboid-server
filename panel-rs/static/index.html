@@ -4,35 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel · Project Zomboid</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <link rel="stylesheet" href="/static/app.css">
 <link rel="icon" href="/static/favicon.svg">
 </head>
 <body>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-mark">🧟</span><div><b id="srv-name"></b><small>Project Zomboid</small></div></div>
+    <div class="brand"><div><b id="srv-name"></b><small>Project Zomboid · <span id="panel-ver"></span></small></div></div>
     <div class="side-status" id="side-status"><span class="dot"></span><span class="txt">…</span></div>
     <nav id="nav">
-      <a href="#/" data-r="">🏠<span data-i18n="Painel">Painel</span></a>
-      <a href="#/jogadores" data-r="jogadores">👥<span data-i18n="Jogadores">Jogadores</span></a>
-      <a href="#/console" data-r="console">⌨<span data-i18n="Console">Console</span></a>
+      <a href="#/" data-r="" data-ic="home"><span data-i18n="Painel">Painel</span></a>
+      <a href="#/jogadores" data-r="jogadores" data-ic="users"><span data-i18n="Jogadores">Jogadores</span></a>
+      <a href="#/console" data-r="console" data-ic="terminal"><span data-i18n="Console">Console</span></a>
       <div class="nav-sep" data-i18n="Configurações">Configurações</div>
-      <a href="#/servidor" data-r="servidor">⚙<span data-i18n="Servidor">Servidor</span></a>
-      <a href="#/mundo" data-r="mundo">🌎<span data-i18n="Regras do mundo">Regras do mundo</span></a>
-      <a href="#/nascimento" data-r="nascimento">📍<span data-i18n="Nascimento">Nascimento</span></a>
-      <a href="#/mods" data-r="mods">🧩<span data-i18n="Mods">Mods</span></a>
+      <a href="#/servidor" data-r="servidor" data-ic="server"><span data-i18n="Servidor">Servidor</span></a>
+      <a href="#/mundo" data-r="mundo" data-ic="globe"><span data-i18n="Regras do mundo">Regras do mundo</span></a>
+      <a href="#/nascimento" data-r="nascimento" data-ic="pin"><span data-i18n="Nascimento">Nascimento</span></a>
+      <a href="#/mods" data-r="mods" data-ic="puzzle"><span data-i18n="Mods">Mods</span></a>
       <div class="nav-sep" data-i18n="Manutenção">Manutenção</div>
-      <a href="#/agendamentos" data-r="agendamentos">🕒<span data-i18n="Agendamentos">Agendamentos</span></a>
-      <a href="#/backups" data-r="backups">💾<span data-i18n="Backups">Backups</span></a>
-      <a href="#/arquivos" data-r="arquivos">📄<span data-i18n="Arquivos">Arquivos</span></a>
+      <a href="#/agendamentos" data-r="agendamentos" data-ic="clock"><span data-i18n="Agendamentos">Agendamentos</span></a>
+      <a href="#/backups" data-r="backups" data-ic="archive"><span data-i18n="Backups">Backups</span></a>
+      <a href="#/arquivos" data-r="arquivos" data-ic="file"><span data-i18n="Arquivos">Arquivos</span></a>
     </nav>
     <div class="side-foot"><span data-lang-picker></span></div>
-    <a class="logout" href="#" id="chpass">🔑 <span data-i18n="Alterar senha">Alterar senha</span></a>
-    <a class="logout" href="/logout" style="margin-top:0">↩ <span data-i18n="Sair">Sair</span></a>
+    <a class="logout" href="#" id="chpass" data-ic="key"><span data-i18n="Alterar senha">Alterar senha</span></a>
+    <a class="logout" href="/logout" style="margin-top:0" data-ic="logout"><span data-i18n="Sair">Sair</span></a>
   </aside>
   <div class="main">
     <header class="topbar">
-      <button class="btn btn-ghost menu-btn" id="menu-btn" aria-label="Menu" data-i18n-title="Menu">☰</button>
+      <button class="btn btn-ghost menu-btn" id="menu-btn" aria-label="Menu" data-i18n-title="Menu" data-ic="menu"></button>
       <h1 id="page-title"></h1>
       <div class="top-actions" id="top-actions"></div>
     </header>
