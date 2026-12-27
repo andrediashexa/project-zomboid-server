@@ -1,1 +1,150 @@
-# project-zomboid-server
+# Project Zomboid dedicated server in Docker + Rust web panel
+
+🌐 **English** · [Português](README.pt-BR.md) · [Español](README.es.md)
+
+A **Project Zomboid (Build 42)** dedicated server in Docker, with a lightweight **web admin panel** written in Rust.
+The panel exposes **every game option** through a UI designed for people who don't want to hand-edit `.ini` and `.lua`
+files.
+
+> The panel UI is in Brazilian Portuguese.
+
+---
+
+## Features
+
+**Server**
+- Installs and updates the game on every start via SteamCMD (`public` branch, Build 42 stable).
+- Clean shutdown: the world is saved before every stop (`docker stop`, restart, panel).
+- Remote console (RCON) reachable only inside the Docker network; the port is not published.
+- Initial setup via `.env` (name, password, player slots, memory, admin account).
+
+**Web panel**
+- **Dashboard**: server state (online / starting with the current phase / stopped), start, stop or restart with in-game
+  warnings and a cancellable countdown, save the world, broadcast messages, connection details with copy buttons.
+- **Players**: who is online and every account (read from the game database), access level, kick, ban/unban,
+  teleport, god mode, invisibility and account creation.
+- **Console**: live log with filters, admin commands with history and a list of useful commands.
+- **Server / World rules**: **all** options from the `.ini` (~145) and sandbox (~269), read from the comments in the game's
+  own files (type, min/max, default, choices), so options added in future versions show up automatically. Categories,
+  search, “only non-default” filter, reset to default, before/after review, server-side validation, concurrent-edit
+  detection and an automatic backup on every save.
+- **Spawn**: which towns players can spawn in.
+- **Schedules**: daily restarts with advance warning.
+- **Backups**: world restore (world, accounts and/or configuration) from the game's automatic backups or manual
+  copies; automatic safety copy before restoring; “start a new world” (archives the current one); configuration history
+  with restore.
+- **Files**: raw config file editor for advanced use.
+- Mobile-friendly.
+
+**Panel security**
+- Default login `admin` / `admin` with a **mandatory password change on first access**. Keeping the default password is
+  possible only after explicitly acknowledging the risk, and the panel then shows a permanent warning.
+- Passwords hashed with **argon2**; `HttpOnly` + `SameSite=Strict` session cookie; CSRF protection; lockout after 5
+  failed logins.
+- The panel has **no** access to the Docker socket: it starts and stops the game through a control file (see below).
+
+---
+
+## Requirements
+
+- Linux with Docker and the Docker Compose plugin.
+- ~4 GB of free RAM for the game (configurable) and ~10 GB of disk.
+- **UDP ports 16261 and 16262** open to players.
+
+## Quick start
+
+```bash
+git clone https://github.com/andrediashexa/project-zomboid-server.git
+cd project-zomboid-server
+cp .env.example .env
+# edit .env: SERVER_NAME, SERVER_PASSWORD, ADMIN_PASSWORD, and generate RCON_PASSWORD:
+sed -i "s/^RCON_PASSWORD=.*/RCON_PASSWORD=$(openssl rand -hex 16)/" .env
+chmod 600 .env
+docker compose up -d --build
+```
+
+The first start downloads the game (~3 GB) and generates the world, which takes a few minutes. Follow it with
+`docker compose logs -f pz`.
+
+Open the panel at `http://<PANEL_BIND>:8090` (only `127.0.0.1` by default), log in with **admin / admin** and choose a
+new password.
+
+In the game: **Join → Add server**, enter the server IP, port `16261` and the server password. The player account
+(username/password) is created on first join.
+
+## Configuration (`.env`)
+
+| Variable | Description |
+|---|---|
+| `SERVER_NAME` | Internal name of the world and config files (no spaces). |
+| `PUBLIC_NAME` | Name shown in the server browser.¹ |
+| `SERVER_PASSWORD` | Password to join the server.¹ |
+| `MAX_PLAYERS` | Maximum players.¹ |
+| `MAX_RAM` | JVM memory (e.g. `4g`). |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | In-game admin account created on first start. |
+| `RCON_PASSWORD` | Remote console password (used internally by the panel). |
+| `PANEL_TZ` | Time zone for schedules (e.g. `America/Sao_Paulo`). |
+| `DAILY_RESTART` | Initial daily restart time(s), e.g. `05:00` (empty = off). Editable in the panel. |
+| `BIND_IP` | IP the game listens on (default `0.0.0.0`). |
+| `PANEL_BIND` | IP the panel listens on (default `127.0.0.1`). |
+| `PANEL_USER` / `PANEL_PASSWORD` | Optional initial panel login instead of `admin` / `admin`. |
+
+¹ Applied only on first start; after that, change them in the panel (the `.ini` becomes the source of truth).
+
+For extra port bindings (e.g. a public IPv6), copy `docker-compose.override.example.yml` to
+`docker-compose.override.yml` and edit it.
+
+## Operations
+
+| Action | Command |
+|---|---|
+| Logs | `docker compose logs -f pz` |
+| Restart (saves first, updates the game on boot) | `docker compose restart pz` |
+| Stop / start everything | `docker compose down` / `docker compose up -d` |
+| Admin console command | `docker compose exec pz pzcmd servermsg "Hello"` |
+| Other commands | `players`, `save`, `kick "name"`, `setaccesslevel "name" admin`, `adduser "name" "password"` |
+
+**Stopping from the panel** creates `data/zomboid/.panel/hold`. While it exists, the `pz` container stays up but the game
+does not start, even after a host reboot. To start without the panel: `rm data/zomboid/.panel/hold`.
+
+**Forgot the panel password?** Delete `data/zomboid/.panel/auth.json` and restart the panel
+(`docker compose restart panel`). The login goes back to `admin` / `admin` (or `PANEL_USER` / `PANEL_PASSWORD`).
+
+## Backups and restore
+
+- The game makes a backup on every start (keeps the last 5) and on version changes, in `data/zomboid/backups/`.
+- In **Backups**, with the server stopped, pick a backup and what to restore: **world** (map, buildings and
+  characters), **accounts** (users, access levels and bans) and/or **configuration**.
+- Before any restore the panel saves a full copy of the current state in `data/zomboid/old-worlds/`. It appears in the
+  list and can be restored too.
+- **Start a new world** archives the current world in `old-worlds/` and keeps accounts and settings.
+- For off-site backups, copy the `data/zomboid/` folder.
+
+## Layout
+
+```
+build/                Server image (Debian + SteamCMD) and entrypoint
+panel-rs/             Web panel (Rust: axum + tokio; HTML/CSS/JS frontend embedded in the binary)
+  src/main.rs         HTTP routes, auth, status, schedules
+  src/opts.rs         Parsing/validation/saving of every .ini and sandbox option
+  src/world.rs        World backups, restore, new world
+  src/auth.rs         Credentials (argon2) and first-access flow
+  src/rcon.rs         RCON client
+  static/             UI
+docker-compose.yml
+.env.example
+data/                 (created at runtime, not versioned) game install, world, configs, backups
+```
+
+The panel's tests run during the image build (`cargo test`).
+
+## Security
+
+- **Do not expose the panel to the internet** without a reverse proxy with HTTPS (or a VPN). By default it listens on
+  `127.0.0.1` only.
+- Change the default `admin` / `admin` password on first access.
+- `.env` holds passwords: keep it `chmod 600` and out of version control (it is already in `.gitignore`).
+
+---
+
+Project Zomboid is a trademark of The Indie Stone. This project is not affiliated with The Indie Stone.

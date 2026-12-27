@@ -1,0 +1,87 @@
+#!/bin/bash
+set -euo pipefail
+
+SERVER_DIR=/opt/pzserver
+INI="/home/pz/Zomboid/Server/${SERVER_NAME}.ini"
+FIFO=/tmp/pz.stdin
+
+PANEL_DIR=/home/pz/Zomboid/.panel
+mkdir -p "$PANEL_DIR"
+BOOT="$PANEL_DIR/boot.log"
+
+# Servidor "pausado" pelo painel: o container fica no ar aguardando a ordem de iniciar
+trap 'exit 0' SIGTERM SIGINT
+if [ -f "$PANEL_DIR/hold" ]; then
+  echo ">> Servidor parado pelo painel. Aguardando comando para iniciar..." | tee "$BOOT"
+  while [ -f "$PANEL_DIR/hold" ]; do sleep 2; done
+fi
+: > "$BOOT"
+
+echo ">> Instalando/atualizando Project Zomboid Dedicated Server (branch public = Build 42 estável)..."
+/opt/steamcmd/steamcmd.sh +force_install_dir "$SERVER_DIR" +login anonymous \
+  +app_update 380870 -beta public validate +quit 2>&1 | tee -a "$BOOT"
+
+# Memória da JVM
+sed -i -E "s/-Xmx[0-9]+[mMgG]/-Xmx${MAX_RAM}/; s/-Xms[0-9]+[mMgG]/-Xms${MAX_RAM}/" "$SERVER_DIR/ProjectZomboid64.json"
+
+# Aplica configurações do .ini (cria se ainda não existir; o jogo completa o resto)
+mkdir -p "$(dirname "$INI")"
+touch "$INI"
+set_ini() {
+  local k="$1" v="$2"
+  if grep -q "^${k}=" "$INI"; then
+    sed -i "s|^${k}=.*|${k}=${v}|" "$INI"
+  else
+    echo "${k}=${v}" >> "$INI"
+  fi
+}
+# Sempre aplicadas (necessárias para portas e painel web)
+set_ini DefaultPort  "16261"
+set_ini UDPPort      "16262"
+set_ini RCONPort     "27015"
+set_ini RCONPassword "${RCON_PASSWORD}"
+
+# Valores iniciais: aplicados só uma vez. Depois disso, o .ini (e o painel) mandam.
+if [ ! -f "$INI.seeded" ]; then
+  set_ini PublicName      "${PUBLIC_NAME}"
+  set_ini Password        "${SERVER_PASSWORD}"
+  set_ini MaxPlayers      "${MAX_PLAYERS}"
+  set_ini Public          "false"
+  set_ini Open            "true"
+  set_ini PVP             "false"
+  set_ini PauseEmpty      "true"
+  set_ini SaveWorldEveryMinutes "10"
+  set_ini BackupsOnStart  "true"
+  set_ini BackupsOnVersionChange "true"
+  set_ini BackupsCount    "5"
+  set_ini PlayerSafehouse "true"
+  set_ini SafehouseAllowTrepass "false"
+  set_ini SafehouseAllowLoot "false"
+  set_ini SleepAllowed    "true"
+  set_ini SleepNeeded     "true"
+  set_ini VoiceEnable     "true"
+  set_ini AnnounceDeath   "true"
+  set_ini GlobalChat      "true"
+  set_ini DisplayUserName "true"
+  touch "$INI.seeded"
+fi
+
+# Console do servidor via FIFO (para pzcmd e desligamento limpo)
+rm -f "$FIFO"; mkfifo "$FIFO"
+
+shutdown() {
+  echo ">> Recebido sinal de parada: salvando mundo e encerrando..."
+  echo "save" > "$FIFO"; sleep 5
+  echo "quit" > "$FIFO"
+  wait "$PZ_PID" || true
+  exit 0
+}
+trap shutdown SIGTERM SIGINT
+
+echo ">> Iniciando servidor ${SERVER_NAME}..." | tee -a "$BOOT"
+tail -f "$FIFO" | "$SERVER_DIR/start-server.sh" \
+  -servername "$SERVER_NAME" \
+  -adminusername "$ADMIN_USERNAME" \
+  -adminpassword "$ADMIN_PASSWORD" &
+PZ_PID=$!
+wait "$PZ_PID"

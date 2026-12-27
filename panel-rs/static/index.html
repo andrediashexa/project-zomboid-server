@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel · Project Zomboid</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.svg">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark">🧟</span><div><b id="srv-name">Servidor</b><small>Project Zomboid</small></div></div>
+    <div class="side-status" id="side-status"><span class="dot"></span><span class="txt">…</span></div>
+    <nav id="nav">
+      <a href="#/" data-r="">🏠<span>Painel</span></a>
+      <a href="#/jogadores" data-r="jogadores">👥<span>Jogadores</span></a>
+      <a href="#/console" data-r="console">⌨<span>Console</span></a>
+      <div class="nav-sep">Configurações</div>
+      <a href="#/servidor" data-r="servidor">⚙<span>Servidor</span></a>
+      <a href="#/mundo" data-r="mundo">🌎<span>Regras do mundo</span></a>
+      <a href="#/nascimento" data-r="nascimento">📍<span>Nascimento</span></a>
+      <div class="nav-sep">Manutenção</div>
+      <a href="#/agendamentos" data-r="agendamentos">🕒<span>Agendamentos</span></a>
+      <a href="#/backups" data-r="backups">💾<span>Backups</span></a>
+      <a href="#/arquivos" data-r="arquivos">📄<span>Arquivos</span></a>
+    </nav>
+    <a class="logout" href="#" id="chpass">🔑 Alterar senha</a>
+    <a class="logout" href="/logout" style="margin-top:0">↩ Sair</a>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+      <h1 id="page-title">Painel</h1>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <div id="banners"></div>
+    <main id="view" class="view"></main>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

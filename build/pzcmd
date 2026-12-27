@@ -1,0 +1,4 @@
+#!/bin/bash
+# Envia um comando ao console do servidor. Ex: pzcmd servermsg "Reiniciando em 5 min"
+[ -p /tmp/pz.stdin ] || { echo "servidor não está rodando"; exit 1; }
+echo "$*" > /tmp/pz.stdin

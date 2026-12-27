@@ -1,0 +1,6 @@
+.env
+data/
+docker-compose.override.yml
+panel-rs/target/
+*.bak
+NOTES.local.md

@@ -1,0 +1,35 @@
+services:
+  pz:
+    build: ./build
+    image: local/pzserver:b42
+    container_name: pz-server
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${BIND_IP:-0.0.0.0}:16261:16261/udp"
+      - "${BIND_IP:-0.0.0.0}:16262:16262/udp"
+    volumes:
+      - ./data/server:/opt/pzserver
+      - ./data/zomboid:/home/pz/Zomboid
+    stop_grace_period: 90s
+    mem_limit: 6g
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  panel:
+    build: ./panel-rs
+    image: local/pzpanel-rs:latest
+    container_name: pz-panel
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RCON_HOST: pz
+    ports:
+      - "${PANEL_BIND:-127.0.0.1}:8090:8090"
+    volumes:
+      - ./data/zomboid:/zomboid
+    depends_on: [pz]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

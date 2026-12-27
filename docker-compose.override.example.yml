@@ -1,0 +1,7 @@
+# Copie para docker-compose.override.yml para acrescentar portas (ex.: um IPv6 público).
+# Copy to docker-compose.override.yml to add extra port bindings (e.g. a public IPv6).
+services:
+  pz:
+    ports:
+      - "[2001:db8::10]:16261:16261/udp"
+      - "[2001:db8::10]:16262:16262/udp"

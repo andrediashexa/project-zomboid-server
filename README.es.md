@@ -1,0 +1,151 @@
+# Servidor dedicado de Project Zomboid en Docker + panel web en Rust
+
+🌐 [English](README.md) · [Português](README.pt-BR.md) · **Español**
+
+Servidor dedicado de **Project Zomboid (Build 42)** en Docker, con un **panel web de administración** ligero escrito en
+Rust. El panel expone **todas las opciones del juego** con una interfaz pensada para quien no quiere editar archivos
+`.ini` y `.lua` a mano.
+
+> La interfaz del panel está en portugués de Brasil.
+
+---
+
+## Funciones
+
+**Servidor**
+- Instala y actualiza el juego en cada arranque mediante SteamCMD (rama `public`, Build 42 estable).
+- Apagado limpio: el mundo se guarda antes de cada parada (`docker stop`, reinicio, panel).
+- Consola remota (RCON) accesible solo dentro de la red de Docker; el puerto no se publica.
+- Configuración inicial mediante `.env` (nombre, contraseña, jugadores, memoria, cuenta de administrador).
+
+**Panel web**
+- **Panel**: estado del servidor (en línea / iniciando con la fase actual / detenido), iniciar, detener o reiniciar con
+  avisos en el juego y cuenta regresiva cancelable, guardar el mundo, mensajes para todos y datos de conexión con botón de
+  copiar.
+- **Jugadores**: quién está en línea y todas las cuentas (leídas de la base de datos del juego), nivel de acceso, kick,
+  ban/unban, teletransporte, modo dios, invisibilidad y creación de cuentas.
+- **Consola**: log en vivo con filtros, comandos de administrador con historial y lista de comandos útiles.
+- **Servidor / Reglas del mundo**: **todas** las opciones del `.ini` (~145) y del sandbox (~269), leídas de los comentarios
+  de los propios archivos del juego (tipo, mínimo/máximo, valor por defecto, opciones), así que las opciones nuevas de
+  futuras versiones aparecen solas. Categorías, búsqueda, filtro “solo lo que difiere del valor por defecto”, restaurar
+  valor por defecto, revisión antes/después, validación en el servidor, detección de edición simultánea y copia de
+  seguridad automática en cada guardado.
+- **Aparición**: ciudades donde pueden aparecer los jugadores.
+- **Programación**: reinicios diarios con aviso previo.
+- **Copias de seguridad**: restauración del mundo (mundo, cuentas y/o configuración) desde las copias automáticas del
+  juego o copias manuales; copia de seguridad automática antes de restaurar; “empezar un mundo nuevo” (archiva el
+  actual); historial de configuraciones con restauración.
+- **Archivos**: editor de los archivos de configuración para uso avanzado.
+- Funciona en el móvil.
+
+**Seguridad del panel**
+- Acceso por defecto `admin` / `admin` con **cambio de contraseña obligatorio en el primer acceso**. Se puede mantener
+  la contraseña por defecto solo tras aceptar explícitamente el riesgo; en ese caso el panel muestra un aviso permanente.
+- Contraseñas con hash **argon2**; cookie de sesión `HttpOnly` + `SameSite=Strict`; protección CSRF; bloqueo tras 5
+  intentos fallidos.
+- El panel **no** tiene acceso al socket de Docker: inicia y detiene el juego mediante un archivo de control (ver abajo).
+
+---
+
+## Requisitos
+
+- Linux con Docker y el plugin Docker Compose.
+- ~4 GB de RAM libre para el juego (configurable) y ~10 GB de disco.
+- **Puertos UDP 16261 y 16262** abiertos para los jugadores.
+
+## Inicio rápido
+
+```bash
+git clone https://github.com/andrediashexa/project-zomboid-server.git
+cd project-zomboid-server
+cp .env.example .env
+# edita .env: SERVER_NAME, SERVER_PASSWORD, ADMIN_PASSWORD y genera RCON_PASSWORD:
+sed -i "s/^RCON_PASSWORD=.*/RCON_PASSWORD=$(openssl rand -hex 16)/" .env
+chmod 600 .env
+docker compose up -d --build
+```
+
+El primer arranque descarga el juego (~3 GB) y genera el mundo, lo que tarda unos minutos. Síguelo con
+`docker compose logs -f pz`.
+
+Abre el panel en `http://<PANEL_BIND>:8090` (solo `127.0.0.1` por defecto), entra con **admin / admin** y elige una
+contraseña nueva.
+
+En el juego: **Join → Add server**, introduce la IP del servidor, el puerto `16261` y la contraseña del servidor. La
+cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
+
+## Configuración (`.env`)
+
+| Variable | Descripción |
+|---|---|
+| `SERVER_NAME` | Nombre interno del mundo y de los archivos de configuración (sin espacios). |
+| `PUBLIC_NAME` | Nombre mostrado en la lista de servidores.¹ |
+| `SERVER_PASSWORD` | Contraseña para entrar al servidor.¹ |
+| `MAX_PLAYERS` | Máximo de jugadores.¹ |
+| `MAX_RAM` | Memoria de la JVM (p. ej. `4g`). |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Cuenta de administrador creada en el juego en el primer arranque. |
+| `RCON_PASSWORD` | Contraseña de la consola remota (uso interno del panel). |
+| `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |
+| `DAILY_RESTART` | Hora(s) inicial(es) de reinicio diario, p. ej. `05:00` (vacío = desactivado). Editable en el panel. |
+| `BIND_IP` | IP donde escucha el juego (por defecto `0.0.0.0`). |
+| `PANEL_BIND` | IP donde escucha el panel (por defecto `127.0.0.1`). |
+| `PANEL_USER` / `PANEL_PASSWORD` | Opcional: acceso inicial al panel en lugar de `admin` / `admin`. |
+
+¹ Se aplican solo en el primer arranque; después, cámbialos en el panel (el `.ini` pasa a mandar).
+
+Para puertos adicionales (p. ej. una IPv6 pública), copia `docker-compose.override.example.yml` a
+`docker-compose.override.yml` y edítalo.
+
+## Operación
+
+| Acción | Comando |
+|---|---|
+| Logs | `docker compose logs -f pz` |
+| Reiniciar (guarda antes y actualiza el juego al arrancar) | `docker compose restart pz` |
+| Detener / arrancar todo | `docker compose down` / `docker compose up -d` |
+| Comando de administrador | `docker compose exec pz pzcmd servermsg "Hola"` |
+| Otros comandos | `players`, `save`, `kick "nombre"`, `setaccesslevel "nombre" admin`, `adduser "nombre" "contraseña"` |
+
+**Detener desde el panel** crea `data/zomboid/.panel/hold`. Mientras exista, el contenedor `pz` sigue en marcha pero el
+juego no arranca, ni siquiera tras reiniciar la máquina. Para iniciar sin el panel: `rm data/zomboid/.panel/hold`.
+
+**¿Olvidaste la contraseña del panel?** Borra `data/zomboid/.panel/auth.json` y reinicia el panel
+(`docker compose restart panel`). El acceso vuelve a ser `admin` / `admin` (o `PANEL_USER` / `PANEL_PASSWORD`).
+
+## Copias de seguridad y restauración
+
+- El juego crea una copia en cada arranque (guarda las últimas 5) y otra al cambiar de versión, en `data/zomboid/backups/`.
+- En **Backups**, con el servidor detenido, elige una copia y qué restaurar: **mundo** (mapa, construcciones y
+  personajes), **cuentas** (usuarios, niveles de acceso y bans) y/o **configuración**.
+- Antes de cualquier restauración, el panel guarda una copia completa del estado actual en `data/zomboid/old-worlds/`,
+  que también aparece en la lista y se puede restaurar.
+- **Empezar un mundo nuevo** archiva el mundo actual en `old-worlds/` y conserva las cuentas y la configuración.
+- Para copias externas, copia la carpeta `data/zomboid/`.
+
+## Estructura
+
+```
+build/                Imagen del servidor (Debian + SteamCMD) y entrypoint
+panel-rs/             Panel web (Rust: axum + tokio; frontend HTML/CSS/JS embebido en el binario)
+  src/main.rs         Rutas HTTP, autenticación, estado, programación
+  src/opts.rs         Lectura/validación/guardado de todas las opciones del .ini y del sandbox
+  src/world.rs        Copias del mundo, restauración, mundo nuevo
+  src/auth.rs         Credenciales (argon2) y primer acceso
+  src/rcon.rs         Cliente RCON
+  static/             Interfaz
+docker-compose.yml
+.env.example
+data/                 (se crea al ejecutar, no versionado) juego instalado, mundo, configuración, copias
+```
+
+Las pruebas del panel se ejecutan durante el build de la imagen (`cargo test`).
+
+## Seguridad
+
+- **No expongas el panel a internet** sin un proxy inverso con HTTPS (o una VPN). Por defecto solo escucha en `127.0.0.1`.
+- Cambia la contraseña por defecto `admin` / `admin` en el primer acceso.
+- `.env` contiene contraseñas: mantenlo con `chmod 600` y fuera del control de versiones (ya está en `.gitignore`).
+
+---
+
+Project Zomboid es una marca de The Indie Stone. Este proyecto no está afiliado a The Indie Stone.

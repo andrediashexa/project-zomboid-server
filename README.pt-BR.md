@@ -1,0 +1,146 @@
+# Servidor dedicado de Project Zomboid em Docker + painel web em Rust
+
+🌐 [English](README.md) · **Português** · [Español](README.es.md)
+
+Servidor dedicado de **Project Zomboid (Build 42)** em Docker, com um **painel web de administração** leve, escrito em
+Rust. O painel expõe **todas as opções do jogo** com uma interface pensada para quem não quer editar arquivos `.ini`
+e `.lua` à mão.
+
+---
+
+## Recursos
+
+**Servidor**
+- Instala e atualiza o jogo sozinho via SteamCMD a cada inicialização (branch `public`, Build 42 estável).
+- Desligamento limpo: o mundo é salvo antes de qualquer parada (`docker stop`, reinício, painel).
+- Console remoto (RCON) acessível apenas na rede interna do Docker; a porta não é exposta.
+- Configuração inicial via `.env` (nome, senha, jogadores, memória, conta admin).
+
+**Painel web**
+- **Painel**: estado do servidor (online / iniciando com a fase atual / parado), iniciar, parar ou reiniciar com aviso aos
+  jogadores e contagem regressiva cancelável, salvar o mundo, mensagem para todos e dados de conexão com botão de copiar.
+- **Jogadores**: quem está online e todas as contas (lidas do banco do jogo), nível de acesso, kick, ban/unban,
+  teleporte, modo deus, invisível e criação de contas.
+- **Console**: log ao vivo com filtros, comandos de admin com histórico e lista de comandos úteis.
+- **Servidor / Regras do mundo**: **todas** as opções do `.ini` (~145) e do sandbox (~269), lidas dos comentários dos
+  próprios arquivos do jogo (tipo, mínimo/máximo, padrão, lista de escolhas), por isso opções novas de versões futuras
+  aparecem sozinhas. Categorias, busca, filtro “só o que difere do padrão”, voltar ao padrão, revisão antes/depois,
+  validação no servidor, detecção de edição simultânea e backup automático a cada gravação.
+- **Nascimento**: cidades onde os jogadores podem nascer.
+- **Agendamentos**: reinícios diários com aviso prévio.
+- **Backups**: restauração de mundo (mundo, contas e/ou configuração) a partir dos backups automáticos do jogo ou de
+  cópias manuais; cópia de segurança automática antes de restaurar; “começar mundo novo” (arquiva o atual); histórico
+  de configurações com restauração.
+- **Arquivos**: editor dos arquivos de configuração, para casos avançados.
+- Funciona no celular. Interface em português.
+
+**Segurança do painel**
+- Login padrão `admin` / `admin` com **troca obrigatória no primeiro acesso**. É possível manter a senha padrão,
+  mas só depois de confirmar explicitamente o risco; enquanto isso, o painel mostra um aviso permanente.
+- Senhas armazenadas com hash **argon2**; cookie de sessão `HttpOnly` + `SameSite=Strict`; proteção contra CSRF;
+  bloqueio após 5 tentativas de login erradas.
+- O painel **não** tem acesso ao socket do Docker: liga e desliga o jogo por um arquivo de controle (veja abaixo).
+
+---
+
+## Requisitos
+
+- Linux com Docker e o plugin Docker Compose.
+- ~4 GB de RAM livres para o jogo (configurável) e ~10 GB de disco.
+- Portas **UDP 16261 e 16262** liberadas para os jogadores.
+
+## Início rápido
+
+```bash
+git clone https://github.com/andrediashexa/project-zomboid-server.git
+cd project-zomboid-server
+cp .env.example .env
+# edite o .env: SERVER_NAME, SERVER_PASSWORD, ADMIN_PASSWORD e gere o RCON_PASSWORD:
+sed -i "s/^RCON_PASSWORD=.*/RCON_PASSWORD=$(openssl rand -hex 16)/" .env
+chmod 600 .env
+docker compose up -d --build
+```
+
+O primeiro start baixa o jogo (~3 GB) e gera o mundo: leva alguns minutos. Acompanhe com `docker compose logs -f pz`.
+
+Abra o painel em `http://<PANEL_BIND>:8090` (por padrão só `127.0.0.1`), entre com **admin / admin** e defina uma
+senha nova.
+
+No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a senha do servidor. A conta de jogador
+(usuário/senha) é criada no primeiro acesso.
+
+## Configuração (`.env`)
+
+| Variável | Descrição |
+|---|---|
+| `SERVER_NAME` | Nome interno do mundo e dos arquivos de config (sem espaços). |
+| `PUBLIC_NAME` | Nome exibido na lista de servidores.¹ |
+| `SERVER_PASSWORD` | Senha para entrar no servidor.¹ |
+| `MAX_PLAYERS` | Máximo de jogadores.¹ |
+| `MAX_RAM` | Memória da JVM (ex.: `4g`). |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Conta de admin criada dentro do jogo no primeiro start. |
+| `RCON_PASSWORD` | Senha do console remoto (uso interno do painel). |
+| `PANEL_TZ` | Fuso horário dos agendamentos (ex.: `America/Sao_Paulo`). |
+| `DAILY_RESTART` | Horário(s) iniciais de reinício diário, ex.: `05:00` (vazio = desligado). Editável no painel. |
+| `BIND_IP` | IP onde o jogo escuta (padrão `0.0.0.0`). |
+| `PANEL_BIND` | IP onde o painel escuta (padrão `127.0.0.1`). |
+| `PANEL_USER` / `PANEL_PASSWORD` | Opcional: login inicial do painel, se não quiser `admin` / `admin`. |
+
+¹ Aplicados só na primeira inicialização; depois, altere pelo painel (o `.ini` passa a mandar).
+
+Para portas adicionais (por exemplo, um IPv6 público), copie `docker-compose.override.example.yml` para
+`docker-compose.override.yml` e ajuste.
+
+## Operação
+
+| Ação | Comando |
+|---|---|
+| Logs | `docker compose logs -f pz` |
+| Reiniciar (salva antes e atualiza o jogo ao subir) | `docker compose restart pz` |
+| Parar / subir tudo | `docker compose down` / `docker compose up -d` |
+| Comando de admin no console | `docker compose exec pz pzcmd servermsg "Olá"` |
+| Outros comandos | `players`, `save`, `kick "nome"`, `setaccesslevel "nome" admin`, `adduser "nome" "senha"` |
+
+**Parar pelo painel**: o painel cria `data/zomboid/.panel/hold`. Com esse arquivo presente, o container `pz` continua
+no ar, mas o jogo não sobe, nem após reinício da máquina. Para iniciar sem o painel: `rm data/zomboid/.panel/hold`.
+
+**Esqueci a senha do painel**: apague `data/zomboid/.panel/auth.json` e reinicie o painel
+(`docker compose restart panel`). O login volta a ser `admin` / `admin` (ou `PANEL_USER` / `PANEL_PASSWORD`).
+
+## Backups e restauração
+
+- O jogo cria um backup ao iniciar (guarda os últimos 5) e outro ao mudar de versão, em `data/zomboid/backups/`.
+- Em **Backups**, com o servidor parado, escolha um backup e o que restaurar: **mundo** (mapa, construções e
+  personagens), **contas** (usuários, níveis de acesso e bans) e/ou **configuração**.
+- Antes de qualquer restauração, o painel guarda uma cópia completa do estado atual em `data/zomboid/old-worlds/`, que
+  também aparece na lista e pode ser restaurada.
+- **Começar mundo novo** arquiva o mundo atual em `old-worlds/` e mantém as contas e as configurações.
+- Para backups externos, copie a pasta `data/zomboid/` (exceto `backups/`, se preferir).
+
+## Estrutura
+
+```
+build/                Imagem do servidor (Debian + SteamCMD) e entrypoint
+panel-rs/             Painel web (Rust: axum + tokio; frontend HTML/CSS/JS embutido no binário)
+  src/main.rs         Rotas HTTP, autenticação, status, agendamentos
+  src/opts.rs         Leitura/validação/gravação de todas as opções do .ini e do sandbox
+  src/world.rs        Backups de mundo, restauração, mundo novo
+  src/auth.rs         Credenciais (argon2) e primeiro acesso
+  src/rcon.rs         Cliente RCON
+  static/             Interface
+docker-compose.yml
+.env.example
+data/                 (criado em execução, não versionado) jogo instalado, mundo, configs, backups
+```
+
+Os testes do painel rodam durante o build da imagem (`cargo test`).
+
+## Segurança
+
+- **Não exponha o painel na internet** sem um proxy reverso com HTTPS (ou uma VPN). Por padrão ele escuta só em `127.0.0.1`.
+- Troque a senha padrão `admin` / `admin` no primeiro acesso.
+- O `.env` contém senhas: mantenha-o com `chmod 600` e fora do controle de versão (já está no `.gitignore`).
+
+---
+
+Project Zomboid é uma marca da The Indie Stone. Este projeto não é afiliado à The Indie Stone.

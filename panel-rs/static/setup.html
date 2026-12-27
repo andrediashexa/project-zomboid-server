@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primeiro acesso · Painel Project Zomboid</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.svg">
+</head>
+<body class="login-body">
+<div class="login-card setup-card">
+  <div class="brand brand-lg"><span class="brand-mark">🧟</span><div><b>Primeiro acesso</b><small>Defina a senha do painel</small></div></div>
+  <p class="mut setup-intro">Este painel está com o login padrão <code>admin</code> / <code>admin</code>, que qualquer pessoa conhece. Escolha uma senha nova para continuar.</p>
+  <div id="err" class="alert alert-bad" hidden></div>
+
+  <form id="f" autocomplete="on">
+    <label class="field-label" for="u">Usuário</label>
+    <input id="u" name="username" autocomplete="username" value="admin" maxlength="32" required>
+    <label class="field-label" for="p1">Nova senha <span class="mut">(mínimo 8 caracteres)</span></label>
+    <input id="p1" type="password" autocomplete="new-password" minlength="8" maxlength="128" required autofocus>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+    <label class="field-label" for="p2">Repita a nova senha</label>
+    <input id="p2" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+    <button class="btn btn-primary btn-block" id="go">Salvar e entrar</button>
+  </form>
+
+  <details class="keep">
+    <summary>Prefiro manter admin / admin</summary>
+    <div class="alert alert-warn">
+      <div>
+        <b>Não recomendado.</b> Qualquer pessoa que alcance este endereço poderá entrar no painel e
+        <b>desligar o servidor, apagar mundos, banir jogadores e ver as senhas</b> do servidor.
+        Só faça isso se o painel estiver numa rede totalmente fechada.
+      </div>
+    </div>
+    <label class="ack"><input type="checkbox" id="ack"> Entendo o risco e quero manter a senha padrão por minha conta.</label>
+    <button class="btn btn-danger btn-block" id="keep" disabled>Manter admin / admin</button>
+  </details>
+  <a class="mut setup-out" href="/logout">Sair</a>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const showErr = m => { const e = $('#err'); e.textContent = m; e.hidden = false; };
+async function post(body) {
+  const r = await fetch('/api/account/password', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pz': '1' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = '/login'; return; }
+  if (!r.ok) throw new Error(d.error || 'Erro ' + r.status);
+  location.href = '/';
+}
+$('#p1').addEventListener('input', e => {
+  const v = e.target.value; let s = 0;
+  if (v.length >= 8) s++; if (v.length >= 12) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v)) s++;
+  const m = $('#meter'); m.style.width = (s / 5 * 100) + '%'; m.className = s <= 2 ? 'weak' : s <= 3 ? 'mid' : 'good';
+});
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#err').hidden = true;
+  if ($('#p1').value !== $('#p2').value) return showErr('As senhas não conferem.');
+  $('#go').disabled = true;
+  try { await post({ action: 'change', user: $('#u').value.trim(), password: $('#p1').value, confirm: $('#p2').value }); }
+  catch (er) { showErr(er.message); $('#go').disabled = false; }
+});
+$('#ack').addEventListener('change', e => $('#keep').disabled = !e.target.checked);
+$('#keep').addEventListener('click', async () => {
+  $('#keep').disabled = true;
+  try { await post({ action: 'keep', ack: $('#ack').checked }); }
+  catch (er) { showErr(er.message); $('#keep').disabled = false; }
+});
+</script>
+</body>
+</html>
