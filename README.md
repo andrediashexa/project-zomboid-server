@@ -29,6 +29,7 @@ files.
   search, “only non-default” filter, reset to default, before/after review, server-side validation, concurrent-edit
   detection and an automatic backup on every save.
 - **Spawn**: which towns players can spawn in.
+- **Mods**: Steam Workshop mods installed by pasting a link, an ID or a whole collection (see below).
 - **Schedules**: daily restarts with advance warning.
 - **Backups**: world restore (world, accounts and/or configuration) from the game's automatic backups or manual
   copies; automatic safety copy before restoring; “start a new world” (archives the current one); configuration history
@@ -84,6 +85,7 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | In-game admin account created on first start. |
 | `RCON_PASSWORD` | Remote console password (used internally by the panel). |
 | `PANEL_TZ` | Time zone for schedules (e.g. `America/Sao_Paulo`). |
+| `STEAM_API_KEY` | Optional. Enables searching mods by name in the panel ([get a key](https://steamcommunity.com/dev/apikey)). Pasting links works without it. |
 | `DAILY_RESTART` | Initial daily restart time(s), e.g. `05:00` (empty = off). Editable in the panel. |
 | `GAME_LANG` | Language of the restart warnings sent to the in-game chat: `en`, `pt` or `es`. |
 | `BIND_IP` | IP the game listens on (default `0.0.0.0`). |
@@ -116,6 +118,21 @@ does not start, even after a host reboot. To start without the panel: `rm data/z
 **Forgot the panel password?** Delete `data/zomboid/.panel/auth.json` and restart the panel
 (`docker compose restart panel`). The login goes back to `admin` / `admin` (or `PANEL_USER` / `PANEL_PASSWORD`).
 
+## Steam Workshop mods
+
+1. Find the mod on the [Project Zomboid Workshop](https://steamcommunity.com/app/108600/workshop/) and copy the page
+   link (a collection link adds every mod in it).
+2. In **Mods**, paste it and click **Add**. The panel shows the title, picture, size, whether the author marked it as
+   **Build 42** compatible, and the **Mod IDs** found in the description. Untick the ones you don't want.
+3. **Save** and restart the server. The game downloads the files from Steam at startup; players download them
+   automatically when they join.
+4. After the download the panel reads each mod's `mod.info` and shows its real Mod IDs, warns when an enabled Mod ID does
+   not exist in the files, and flags updates published on the Workshop.
+
+The panel writes `WorkshopItems=`, `Mods=` (Build 42 format, each ID prefixed with `\`) and `Map=` (mod maps before
+the base map) to the server `.ini`, with an automatic backup. Use **Load order** to put frameworks and libraries first.
+Only use mods marked for Build 42: Build 41 mods usually break the world.
+
 ## Backups and restore
 
 - The game makes a backup on every start (keeps the last 5) and on version changes, in `data/zomboid/backups/`.
@@ -134,6 +151,7 @@ panel-rs/             Web panel (Rust: axum + tokio; HTML/CSS/JS frontend embedd
   src/main.rs         HTTP routes, auth, status, schedules
   src/opts.rs         Parsing/validation/saving of every .ini and sandbox option
   src/world.rs        World backups, restore, new world
+  src/workshop.rs     Steam Workshop lookup, mod.info scan, Mods/Map config
   src/auth.rs         Credentials (argon2) and first-access flow
   src/rcon.rs         RCON client
   static/             UI

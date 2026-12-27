@@ -31,6 +31,7 @@ Rust. El panel expone **todas las opciones del juego** con una interfaz pensada 
   valor por defecto, revisión antes/después, validación en el servidor, detección de edición simultánea y copia de
   seguridad automática en cada guardado.
 - **Aparición**: ciudades donde pueden aparecer los jugadores.
+- **Mods**: mods del Workshop de Steam instalados pegando un enlace, un ID o una colección entera (ver abajo).
 - **Programación**: reinicios diarios con aviso previo.
 - **Copias de seguridad**: restauración del mundo (mundo, cuentas y/o configuración) desde las copias automáticas del
   juego o copias manuales; copia de seguridad automática antes de restaurar; “empezar un mundo nuevo” (archiva el
@@ -86,6 +87,7 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Cuenta de administrador creada en el juego en el primer arranque. |
 | `RCON_PASSWORD` | Contraseña de la consola remota (uso interno del panel). |
 | `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |
+| `STEAM_API_KEY` | Opcional. Activa la búsqueda de mods por nombre en el panel ([obtener clave](https://steamcommunity.com/dev/apikey)). Pegar enlaces funciona sin ella. |
 | `DAILY_RESTART` | Hora(s) inicial(es) de reinicio diario, p. ej. `05:00` (vacío = desactivado). Editable en el panel. |
 | `GAME_LANG` | Idioma de los avisos de reinicio enviados al chat del juego: `en`, `pt` o `es`. |
 | `BIND_IP` | IP donde escucha el juego (por defecto `0.0.0.0`). |
@@ -118,6 +120,21 @@ juego no arranca, ni siquiera tras reiniciar la máquina. Para iniciar sin el pa
 **¿Olvidaste la contraseña del panel?** Borra `data/zomboid/.panel/auth.json` y reinicia el panel
 (`docker compose restart panel`). El acceso vuelve a ser `admin` / `admin` (o `PANEL_USER` / `PANEL_PASSWORD`).
 
+## Mods del Workshop de Steam
+
+1. Busca el mod en el [Workshop de Project Zomboid](https://steamcommunity.com/app/108600/workshop/) y copia el enlace
+   de la página (el enlace de una colección añade todos sus mods).
+2. En **Mods**, pégalo y pulsa **Añadir**. El panel muestra título, imagen, tamaño, si el autor marcó compatibilidad
+   con la **Build 42** y los **Mod IDs** encontrados en la descripción. Desmarca los que no quieras.
+3. **Guarda** y reinicia el servidor. El juego descarga los archivos de Steam al iniciar; los jugadores los descargan
+   automáticamente al entrar.
+4. Tras la descarga, el panel lee el `mod.info` de cada mod y muestra sus Mod IDs reales. Avisa cuando un Mod ID
+   activado no existe en los archivos e indica actualizaciones publicadas en el Workshop.
+
+El panel escribe `WorkshopItems=`, `Mods=` (formato de la Build 42, cada ID con `\` delante) y `Map=` (mapas de mods
+antes del mapa base) en el `.ini` del servidor, con copia de seguridad automática. Usa **Orden de carga** para poner
+frameworks y librerías primero. Usa solo mods marcados para la Build 42: los mods de la Build 41 suelen romper el mundo.
+
 ## Copias de seguridad y restauración
 
 - El juego crea una copia en cada arranque (guarda las últimas 5) y otra al cambiar de versión, en `data/zomboid/backups/`.
@@ -136,6 +153,7 @@ panel-rs/             Panel web (Rust: axum + tokio; frontend HTML/CSS/JS embebi
   src/main.rs         Rutas HTTP, autenticación, estado, programación
   src/opts.rs         Lectura/validación/guardado de todas las opciones del .ini y del sandbox
   src/world.rs        Copias del mundo, restauración, mundo nuevo
+  src/workshop.rs     Workshop de Steam: consulta, lectura de mod.info, Mods/Map
   src/auth.rs         Credenciales (argon2) y primer acceso
   src/rcon.rs         Cliente RCON
   static/             Interfaz

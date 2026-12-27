@@ -3,6 +3,7 @@ mod i18n;
 mod auth;
 mod opts;
 mod rcon;
+mod workshop;
 mod world;
 
 use axum::{
@@ -77,6 +78,8 @@ struct App {
     fired: Mutex<HashMap<String, NaiveDate>>,
     busy: Mutex<Option<String>>,
     creds: Mutex<auth::Creds>,
+    steam: workshop::Steam,
+    workshop_dir: PathBuf,
     default_pass: Mutex<bool>,
 }
 type S = Arc<App>;
@@ -936,6 +939,180 @@ async fn api_file_save(State(app): State<S>, Path(key): Path<String>, Json(r): J
     Ok(Json(json!({ "msg": tr!("Arquivo salvo (backup: {0}).", bk), "mtime": mtime(&path) })))
 }
 
+// ============================================================ API: mods da Oficina da Steam
+
+fn mods_meta_path(app: &App) -> PathBuf {
+    app.panel_dir().join("mods.json")
+}
+
+fn union(a: impl IntoIterator<Item = String>, b: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut v: Vec<String> = vec![];
+    for x in a.into_iter().chain(b) {
+        if !v.contains(&x) {
+            v.push(x);
+        }
+    }
+    v
+}
+
+async fn api_mods(State(app): State<S>) -> ApiResult {
+    let ini_path = app.file_path("ini").unwrap();
+    let ini = std::fs::read_to_string(&ini_path).map_err(ioerr)?;
+    let cfg = workshop::read_config(&ini);
+    let meta = workshop::load_meta(&mods_meta_path(&app));
+    let wdir = app.workshop_dir.clone();
+    let local = tokio::task::spawn_blocking(move || workshop::scan_local(&wdir)).await.unwrap_or_default();
+    // dados atuais da Steam (cache de 10 min); sem internet, usa o que foi guardado
+    let fresh: HashMap<String, workshop::Item> = app
+        .steam
+        .details(&cfg.workshop_items)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|i| i.error.is_none())
+        .map(|i| (i.id.clone(), i))
+        .collect();
+    let items: Vec<Value> = cfg
+        .workshop_items
+        .iter()
+        .map(|id| {
+            let m = fresh.get(id).or_else(|| meta.get(id));
+            let saved = meta.get(id);
+            let l = local.get(id);
+            let ids = union(
+                saved.map(|s| s.mod_ids.clone()).unwrap_or_default().into_iter().chain(m.map(|m| m.mod_ids.clone()).unwrap_or_default()),
+                l.map(|l| l.mods.iter().map(|x| x.id.clone()).collect::<Vec<_>>()).unwrap_or_default(),
+            );
+            let maps = union(
+                saved.map(|s| s.maps.clone()).unwrap_or_default().into_iter().chain(m.map(|m| m.maps.clone()).unwrap_or_default()),
+                l.map(|l| l.maps.clone()).unwrap_or_default(),
+            );
+            let enabled_mods: Vec<&String> = ids.iter().filter(|x| cfg.mods.contains(x)).collect();
+            let enabled_maps: Vec<&String> = maps.iter().filter(|x| cfg.maps.contains(x)).collect();
+            let status = match l {
+                None => "pending",
+                Some(l) if enabled_mods.iter().any(|x| !l.mods.iter().any(|y| &&y.id == x)) => "missing_id",
+                Some(l) if m.is_some_and(|m| l.time_updated.is_some_and(|t| m.time_updated > t)) => "update",
+                Some(_) if enabled_mods.is_empty() => "no_mods",
+                Some(_) => "ok",
+            };
+            json!({
+                "id": id, "meta": m, "local": l, "mod_ids": ids, "maps": maps,
+                "enabled_mods": enabled_mods, "enabled_maps": enabled_maps, "status": status,
+            })
+        })
+        .collect();
+    Ok(Json(json!({
+        "items": items,
+        "mods": cfg.mods,
+        "maps": cfg.maps,
+        "search": app.steam.can_search(),
+        "mtime": mtime(&ini_path),
+    })))
+}
+
+#[derive(Deserialize)]
+struct LookupReq {
+    input: String,
+}
+
+async fn api_mods_lookup(State(app): State<S>, Json(r): Json<LookupReq>) -> ApiResult {
+    let mut items = app.steam.lookup(&r.input).await.map_err(bad)?;
+    // se já foi baixado, os mod.info valem mais que a descrição
+    let wdir = app.workshop_dir.clone();
+    let local = tokio::task::spawn_blocking(move || workshop::scan_local(&wdir)).await.unwrap_or_default();
+    for it in items.iter_mut() {
+        if let Some(l) = local.get(&it.id) {
+            it.mod_ids = union(l.mods.iter().map(|m| m.id.clone()), it.mod_ids.clone());
+            it.maps = union(l.maps.clone(), it.maps.clone());
+        }
+    }
+    Ok(Json(json!({ "items": items })))
+}
+
+async fn api_mods_search(State(app): State<S>, axum::extract::Query(q): axum::extract::Query<HashMap<String, String>>) -> ApiResult {
+    let text = q.get("q").map(|s| s.trim()).unwrap_or("");
+    if text.is_empty() {
+        return Err(bad(tr!("Digite um nome para buscar.")));
+    }
+    let items = app.steam.search(text).await.map_err(bad)?;
+    Ok(Json(json!({ "items": items })))
+}
+
+#[derive(Deserialize)]
+struct ModsSaveItem {
+    id: String,
+    #[serde(default)]
+    maps: Vec<String>,
+    #[serde(default)]
+    meta: Option<workshop::Item>,
+}
+
+#[derive(Deserialize)]
+struct ModsSave {
+    items: Vec<ModsSaveItem>,
+    /// Lista final de Mod IDs, na ordem de carregamento.
+    order: Vec<String>,
+    #[serde(default)]
+    mtime: Option<DateTime<Utc>>,
+}
+
+async fn api_mods_save(State(app): State<S>, Json(r): Json<ModsSave>) -> ApiResult {
+    let path = app.file_path("ini").unwrap();
+    if let (Some(client), Some(disk)) = (r.mtime, mtime(&path)) {
+        if (disk - client).num_milliseconds().abs() > 1000 {
+            return Err(err(StatusCode::CONFLICT, tr!("O arquivo foi alterado por outra pessoa ou pelo jogo. Recarregue a página para ver a versão atual.")));
+        }
+    }
+    // validação
+    let mut seen = std::collections::HashSet::new();
+    for it in &r.items {
+        if it.id.is_empty() || it.id.len() > 20 || !it.id.bytes().all(|b| b.is_ascii_digit()) || !seen.insert(it.id.clone()) {
+            return Err(bad(tr!("ID do Workshop inválido: {0}", it.id)));
+        }
+        if let Some(m) = it.maps.iter().find(|m| m.is_empty() || m.len() > 100 || m.contains([';', '\n', '\r'])) {
+            return Err(bad(tr!("Pasta de mapa inválida: {0}", m)));
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    for m in &r.order {
+        if !workshop::valid_mod_id(m) || !seen.insert(m.clone()) {
+            return Err(bad(tr!("Mod ID inválido: {0}", m)));
+        }
+    }
+    let text = std::fs::read_to_string(&path).map_err(ioerr)?;
+    let cur = workshop::read_config(&text);
+    // mapas que pertencem a mods (atuais ou anteriores): saem do Map= se o mod for desativado
+    let mut meta = workshop::load_meta(&mods_meta_path(&app));
+    let wdir = app.workshop_dir.clone();
+    let local = tokio::task::spawn_blocking(move || workshop::scan_local(&wdir)).await.unwrap_or_default();
+    let mut known: std::collections::HashSet<String> = meta.values().flat_map(|m| m.maps.clone()).collect();
+    known.extend(local.values().flat_map(|l| l.maps.clone()));
+    known.extend(r.items.iter().flat_map(|i| i.maps.clone()));
+    known.extend(r.items.iter().filter_map(|i| i.meta.as_ref()).flat_map(|m| m.maps.clone()));
+    let enabled_maps: Vec<String> = r.items.iter().flat_map(|i| i.maps.clone()).collect();
+    let new_cfg = workshop::ModConfig {
+        workshop_items: r.items.iter().map(|i| i.id.clone()).collect(),
+        mods: r.order.clone(),
+        maps: workshop::merge_maps(&cur.maps, &enabled_maps, &known),
+    };
+    let new = workshop::write_config(&text, &new_cfg);
+    if new == text {
+        return Err(bad(tr!("Nenhuma alteração")));
+    }
+    let bk = backup_file(&app, &path).map_err(ioerr)?;
+    write_atomic(&path, &new).map_err(ioerr)?;
+    for it in r.items {
+        if let Some(m) = it.meta {
+            if m.id == it.id {
+                meta.insert(it.id.clone(), m);
+            }
+        }
+    }
+    let _ = workshop::save_meta(&mods_meta_path(&app), &meta);
+    Ok(Json(json!({ "msg": tr!("Mods salvos. Reinicie o servidor para baixar e ativar."), "backup": bk, "mtime": mtime(&path) })))
+}
+
 // ============================================================ API: mundo (restaurar, novo, cópias)
 
 fn world_of(app: &App) -> world::World {
@@ -1068,6 +1245,8 @@ async fn main() {
         fired: Mutex::new(HashMap::new()),
         busy: Mutex::new(None),
         creds: Mutex::new(creds),
+        steam: workshop::Steam::new(std::env::var("STEAM_API_KEY").ok()),
+        workshop_dir: PathBuf::from(std::env::var("WORKSHOP_DIR").unwrap_or_else(|_| "/pzserver/steamapps/workshop".into())),
         default_pass: Mutex::new(default_pass),
     });
     tokio::spawn(status_loop(app.clone()));
@@ -1089,6 +1268,9 @@ async fn main() {
         .route("/backups/config/{name}/restore", post(api_config_restore))
         .route("/account/me", get(api_me))
         .route("/account/password", post(api_account))
+        .route("/mods", get(api_mods).post(api_mods_save))
+        .route("/mods/lookup", post(api_mods_lookup))
+        .route("/mods/search", get(api_mods_search))
         .route("/world", get(api_world))
         .route("/world/{action}", post(api_world_action))
         .route("/files/{key}", get(api_file).post(api_file_save));

@@ -225,6 +225,7 @@ const ROUTES = {
   servidor: [t('Configurações do servidor'), v => pageSettings(v, 'ini')],
   mundo: [t('Regras do mundo (sandbox)'), v => pageSettings(v, 'sandbox')],
   nascimento: [t('Nascimento'), pageSpawn],
+  mods: [t('Mods da Oficina da Steam'), pageMods],
   agendamentos: [t('Agendamentos'), pageSchedule],
   backups: ['Backups', pageBackups],
   arquivos: [t('Arquivos de configuração'), pageFiles],
@@ -778,6 +779,181 @@ async function pageSpawn(v) {
     h('div', { class: 'alert alert-info' }, 'ℹ', h('span', {}, t('Escolha em quais cidades os jogadores podem nascer. Se só uma estiver marcada, todos começam juntos nela.'))),
     grid, h('div', { class: 'row' }, saveBtn, h('a', { href: '#/servidor', class: 'btn btn-ghost' }, t('Ponto fixo por coordenadas (SpawnPoint) →')))));
   draw();
+}
+
+// ============================================================ Mods (Oficina da Steam)
+
+async function pageMods(v) {
+  const data = await api('/mods');
+  let mtime = data.mtime;
+  // modelo editável: itens do Workshop, Mod IDs ativados e ordem de carregamento
+  let items = data.items.map(it => ({ id: it.id, meta: it.meta, local: it.local, status: it.status, mod_ids: it.mod_ids, maps: it.maps,
+    on: new Set(it.enabled_mods), onMaps: new Set(it.enabled_maps), isNew: false }));
+  let order = [...data.mods];
+  const snap = () => JSON.stringify([items.map(i => [i.id, [...i.on].sort(), [...i.onMaps].sort()]), order]);
+  let saved = snap();
+  const dirty = () => snap() !== saved;
+  leaveGuard = dirty;
+
+  const owner = id => items.find(i => i.on.has(id));
+  const wsUrl = id => 'https://steamcommunity.com/sharedfiles/filedetails/?id=' + encodeURIComponent(id);
+  const STATUS = {
+    ok: ['badge-acc', t('Instalado')],
+    pending: ['badge-warn', t('Será baixado ao reiniciar o servidor')],
+    update: ['badge-info', t('Atualização disponível: reinicie para baixar')],
+    missing_id: ['badge-bad', t('Mod ID não encontrado nos arquivos baixados')],
+    no_mods: ['badge-warn', t('Nenhum Mod ID ativado')],
+    new: ['badge-info', t('Novo (salve e reinicie)')],
+  };
+
+  const setMod = (it, id, on) => {
+    if (on) { it.on.add(id); if (!order.includes(id)) order.push(id); }
+    else { it.on.delete(id); if (!owner(id)) order = order.filter(x => x !== id); }
+    draw();
+  };
+  const setMap = (it, m, on) => { on ? it.onMaps.add(m) : it.onMaps.delete(m); draw(); };
+  const remove = async it => {
+    if (!await confirmBox(t('Remover mod'), t('Remover “{0}” do servidor? Os Mod IDs e mapas dele serão desativados.', it.meta?.title || it.id), t('Remover'), true)) return;
+    items = items.filter(x => x !== it);
+    order = order.filter(id => owner(id) || !it.mod_ids.includes(id));
+    draw();
+  };
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; draw(); };
+
+  // ---- adicionar: link / ID / coleção (ou nome, se a busca estiver configurada)
+  const input = h('input', { class: 'grow', placeholder: data.search ? t('Link, ID ou coleção do Workshop, ou nome do mod') : t('Cole o link, o ID ou uma coleção do Workshop') });
+  const go = h('button', { class: 'btn btn-primary' }, t('Adicionar'));
+  const find = async () => {
+    const q = input.value.trim();
+    if (!q) return input.focus();
+    go.disabled = true;
+    try {
+      const byId = /\d{6,}/.test(q);
+      if (!byId && !data.search) { toast(t('Cole o link do mod (a busca por nome exige STEAM_API_KEY).'), 'warn', 6000); return; }
+      const r = await api(byId ? '/mods/lookup' : '/mods/search?q=' + encodeURIComponent(q), byId ? { method: 'POST', body: { input: q } } : undefined);
+      if (!r.items.length) { toast(t('Nada encontrado.'), 'warn'); return; }
+      await pick(r.items, !byId);
+    } catch (e) { toast(tS(e.message), 'bad', 7000); }
+    finally { go.disabled = false; }
+  };
+  go.onclick = find;
+  input.addEventListener('keydown', e => e.key === 'Enter' && find());
+
+  const thumb = (url, size = 56) => url ? h('img', { class: 'mod-thumb', src: url, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', style: { width: size + 'px', height: size + 'px' } }) : h('div', { class: 'mod-thumb', style: { width: size + 'px', height: size + 'px' } }, '🧩');
+  const compat = m => m?.b42 ? h('span', { class: 'badge badge-acc', title: t('O autor marcou o mod como compatível com o Build 42') }, 'B42 ✔')
+    : m ? h('span', { class: 'badge badge-warn', title: t('O autor não marcou compatibilidade com o Build 42. Pode não funcionar.') }, t('B42 não indicado')) : null;
+
+  async function pick(found, fromSearch) {
+    const rows = found.map(it => {
+      const exists = items.some(x => x.id === it.id);
+      const ok = !it.error && !exists;
+      const sel = h('input', { type: 'checkbox', checked: ok && !fromSearch, disabled: !ok });
+      const boxes = it.mod_ids.map(id => ({ id, cb: h('input', { type: 'checkbox', checked: true }) }));
+      const manual = h('input', { placeholder: t('Mod ID (opcional)'), style: { maxWidth: '220px' } });
+      const mapBoxes = it.maps.map(m => ({ m, cb: h('input', { type: 'checkbox', checked: true }) }));
+      const el = h('div', { class: 'mod-pick' + (ok ? '' : ' off') },
+        h('label', { class: 'row nowrap', style: { alignItems: 'flex-start', gap: '12px' } }, sel, thumb(it.preview, 64),
+          h('div', { class: 'grow' },
+            h('div', { class: 'row', style: { gap: '6px' } }, h('b', {}, it.title || it.id), compat(it), exists && h('span', { class: 'badge' }, t('Já adicionado'))),
+            h('div', { class: 'mut', style: { fontSize: '12.5px' } }, `#${it.id}`, it.size ? ' · ' + fmtBytes(it.size) : '', it.time_updated ? ' · ' + t('atualizado {0}', rel(new Date(it.time_updated * 1000).toISOString())) : '',
+              ' · ', h('a', { href: wsUrl(it.id), target: '_blank', rel: 'noopener' }, t('ver na Steam'))),
+            it.error && h('div', { class: 'f-err' }, tS(it.error)))),
+        ok && h('div', { class: 'mod-pick-opts' },
+          boxes.length ? [h('small', { class: 'mut' }, t('Mod IDs encontrados na descrição:')), h('div', { class: 'row' }, boxes.map(b => h('label', { class: 'chk' }, b.cb, h('code', {}, b.id))))]
+            : [h('small', { class: 'mut' }, t('A descrição não informa o Mod ID. Deixe em branco: depois do download o painel mostra os Mod IDs encontrados para você ativar.')), manual],
+          mapBoxes.length ? [h('small', { class: 'mut' }, t('Mapas:')), h('div', { class: 'row' }, mapBoxes.map(b => h('label', { class: 'chk' }, b.cb, b.m)))] : null));
+      return { it, ok, sel, boxes, manual, mapBoxes, el };
+    });
+    const nOk = rows.filter(r => r.ok).length;
+    const r = await modal({ title: found.length > 1 ? t('{0} itens encontrados', found.length) : t('Adicionar mod'), wide: true,
+      body: h('div', { class: 'stack' },
+        found.length > 1 && h('div', { class: 'mut' }, t('Marque os itens que quer adicionar.')),
+        h('div', { class: 'stack', style: { gap: '10px' } }, rows.map(r => r.el)),
+        h('div', { class: 'alert alert-info' }, h('span', {}, t('Mods valem a partir do próximo reinício: o servidor baixa os arquivos da Steam ao iniciar.')))),
+      actions: [{ label: t('Cancelar'), value: null }, nOk ? { label: t('Adicionar selecionados'), cls: 'btn-primary', value: true } : null].filter(Boolean) });
+    if (!r) return;
+    let added = 0;
+    for (const row of rows) {
+      if (!row.ok || !row.sel.checked) continue;
+      const ids = row.boxes.filter(b => b.cb.checked).map(b => b.id);
+      row.manual.value.split(/[;,\s]+/).map(x => x.replace(/^\\/, '').trim()).filter(Boolean).forEach(x => ids.includes(x) || ids.push(x));
+      const it = { id: row.it.id, meta: row.it, local: null, status: 'new', mod_ids: [...new Set([...row.it.mod_ids, ...ids])], maps: row.it.maps,
+        on: new Set(), onMaps: new Set(row.mapBoxes.filter(b => b.cb.checked).map(b => b.m)), isNew: true };
+      items.push(it);
+      ids.forEach(id => setMod(it, id, true));
+      added++;
+    }
+    input.value = '';
+    if (added) toast(t('{0} mod(s) adicionado(s). Salve para aplicar.', added));
+    draw();
+  }
+
+  // ---- desenho
+  const addCard = h('div', { class: 'card' });
+  const listCard = h('div', { class: 'card' });
+  const orderCard = h('div', { class: 'card' });
+  const savebar = h('div', { class: 'savebar', hidden: true });
+
+  const save = async () => {
+    const body = { mtime, order, items: items.map(i => ({ id: i.id, maps: [...i.onMaps], meta: i.meta || null })) };
+    const r = await run(() => api('/mods', { method: 'POST', body }));
+    if (!r) return;
+    saved = snap(); mtime = r.mtime;
+    items.forEach(i => { if (i.isNew) { i.isNew = false; } });
+    draw();
+    if (ST?.status.state === 'online') {
+      if (await confirmBox(t('Reiniciar agora?'), t('Os mods só são baixados e ativados quando o servidor reinicia.'), t('Reiniciar…'))) restartFlow();
+    }
+  };
+
+  function draw() {
+    addCard.replaceChildren(
+      h('h2', {}, t('Adicionar mods')),
+      h('div', { class: 'row nowrap' }, input, go),
+      h('p', { class: 'mut', style: { margin: '10px 0 0', fontSize: '13px' } },
+        t('Encontre o mod na Oficina da Steam, copie o link da página (ou de uma coleção) e cole aqui.'), ' ',
+        h('a', { href: 'https://steamcommunity.com/app/108600/workshop/', target: '_blank', rel: 'noopener' }, t('Abrir a Oficina do Project Zomboid ↗'))));
+
+    listCard.replaceChildren(
+      h('h2', {}, t('Mods no servidor ({0})', items.length)),
+      items.length ? h('div', { class: 'stack', style: { gap: '10px' } }, items.map(it => {
+        const m = it.meta, st = STATUS[it.isNew ? 'new' : it.status] || STATUS.ok;
+        const localIds = new Set((it.local?.mods || []).map(x => x.id));
+        return h('div', { class: 'mod-row' },
+          thumb(m?.preview),
+          h('div', { class: 'grow', style: { minWidth: 0 } },
+            h('div', { class: 'row', style: { gap: '6px' } }, h('b', {}, m?.title || it.id), compat(m), h('span', { class: 'badge ' + st[0] }, st[1])),
+            h('div', { class: 'mut', style: { fontSize: '12.5px' } }, `#${it.id}`, m?.size ? ' · ' + fmtBytes(m.size) : '', ' · ', h('a', { href: wsUrl(it.id), target: '_blank', rel: 'noopener' }, t('ver na Steam'))),
+            h('div', { class: 'mod-ids' },
+              it.mod_ids.length ? it.mod_ids.map(id => h('label', { class: 'chk' + (it.local && !localIds.has(id) ? ' warn' : ''), title: it.local && !localIds.has(id) ? t('Não existe nos arquivos baixados deste mod') : '' },
+                h('input', { type: 'checkbox', checked: it.on.has(id), onchange: e => setMod(it, id, e.target.checked) }), h('code', {}, id)))
+                : h('span', { class: 'mut', style: { fontSize: '12.5px' } }, t('Mod IDs aparecem aqui depois do download (reinicie o servidor).')),
+              it.maps.map(mp => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: it.onMaps.has(mp), onchange: e => setMap(it, mp, e.target.checked) }), '🗺 ' + mp)))),
+          h('button', { class: 'btn btn-sm btn-ghost', title: t('Remover'), onclick: () => remove(it) }, '🗑'));
+      })) : h('div', { class: 'empty' }, t('Nenhum mod ainda. Cole o link de um mod acima para começar.')));
+
+    orderCard.hidden = order.length < 2 && order.every(id => owner(id));
+    orderCard.replaceChildren(
+      h('h2', {}, t('Ordem de carregamento')),
+      h('p', { class: 'mut', style: { marginTop: 0, fontSize: '13px' } }, t('Mods de base (frameworks, bibliotecas) devem vir antes dos que dependem deles.')),
+      h('div', { class: 'stack', style: { gap: '4px' } }, order.map((id, i) => {
+        const it = owner(id);
+        return h('div', { class: 'order-row' }, h('span', { class: 'mut2' }, String(i + 1).padStart(2, '0')), h('code', { class: 'grow' }, id),
+          h('span', { class: 'mut', style: { fontSize: '12px' } }, it ? (it.meta?.title || it.id) : t('sem item do Workshop')),
+          h('button', { class: 'btn btn-xs btn-ghost', disabled: i === 0, onclick: () => move(i, -1), title: t('Subir') }, '↑'),
+          h('button', { class: 'btn btn-xs btn-ghost', disabled: i === order.length - 1, onclick: () => move(i, 1), title: t('Descer') }, '↓'),
+          !it && h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { order.splice(i, 1); draw(); }, title: t('Remover') }, '✕'));
+      })));
+
+    const d = dirty();
+    savebar.hidden = !d;
+    savebar.replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'grow' }, t('Alterações não salvas')),
+      h('button', { class: 'btn btn-ghost', onclick: () => route() }, t('Descartar')),
+      h('button', { class: 'btn btn-primary', onclick: save }, t('Salvar')));
+  }
+
+  draw();
+  v.replaceChildren(h('div', { class: 'stack', style: { gap: '16px', paddingBottom: '70px' } }, addCard, listCard, orderCard), savebar);
 }
 
 // ============================================================ Agendamentos

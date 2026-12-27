@@ -285,3 +285,15 @@ tbody tr:hover td { background: rgba(255,255,255,.015); }
 .login-lang { display: flex; justify-content: center; }
 .login-lang .lang-picker { width: auto; font-size: 12.5px; padding: 4px 8px; background: transparent; }
 .alert > span { flex: 1 1 240px; min-width: 0; }
+.mod-thumb { border-radius: 8px; object-fit: cover; background: var(--card2); flex: none; display: grid; place-items: center; font-size: 22px; border: 1px solid var(--line); }
+.mod-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); }
+.mod-ids { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chk { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line2); border-radius: 6px; font-size: 12.5px; cursor: pointer; background: var(--card); }
+.chk.warn { border-color: rgba(239,83,80,.5); }
+.chk input { margin: 0; }
+.mod-pick { padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-sm); }
+.mod-pick.off { opacity: .6; }
+.mod-pick-opts { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0 30px; }
+.order-row { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.f-err { color: var(--bad); font-size: 12.5px; margin-top: 4px; }
+@media (max-width: 700px) { .mod-pick-opts { margin-left: 0; } .order-row .mut { display: none; } }

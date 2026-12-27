@@ -29,6 +29,7 @@ e `.lua` à mão.
   aparecem sozinhas. Categorias, busca, filtro “só o que difere do padrão”, voltar ao padrão, revisão antes/depois,
   validação no servidor, detecção de edição simultânea e backup automático a cada gravação.
 - **Nascimento**: cidades onde os jogadores podem nascer.
+- **Mods**: mods da Oficina da Steam instalados colando um link, um ID ou uma coleção inteira (veja abaixo).
 - **Agendamentos**: reinícios diários com aviso prévio.
 - **Backups**: restauração de mundo (mundo, contas e/ou configuração) a partir dos backups automáticos do jogo ou de
   cópias manuais; cópia de segurança automática antes de restaurar; “começar mundo novo” (arquiva o atual); histórico
@@ -83,6 +84,7 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Conta de admin criada dentro do jogo no primeiro start. |
 | `RCON_PASSWORD` | Senha do console remoto (uso interno do painel). |
 | `PANEL_TZ` | Fuso horário dos agendamentos (ex.: `America/Sao_Paulo`). |
+| `STEAM_API_KEY` | Opcional. Ativa a busca de mods por nome no painel ([obter chave](https://steamcommunity.com/dev/apikey)). Colar links funciona sem ela. |
 | `DAILY_RESTART` | Horário(s) iniciais de reinício diário, ex.: `05:00` (vazio = desligado). Editável no painel. |
 | `GAME_LANG` | Idioma dos avisos de reinício enviados ao chat do jogo: `en`, `pt` ou `es`. |
 | `BIND_IP` | IP onde o jogo escuta (padrão `0.0.0.0`). |
@@ -115,6 +117,21 @@ no ar, mas o jogo não sobe, nem após reinício da máquina. Para iniciar sem o
 **Esqueci a senha do painel**: apague `data/zomboid/.panel/auth.json` e reinicie o painel
 (`docker compose restart panel`). O login volta a ser `admin` / `admin` (ou `PANEL_USER` / `PANEL_PASSWORD`).
 
+## Mods da Oficina da Steam
+
+1. Encontre o mod na [Oficina do Project Zomboid](https://steamcommunity.com/app/108600/workshop/) e copie o link da
+   página (o link de uma coleção adiciona todos os mods dela).
+2. Em **Mods**, cole e clique em **Adicionar**. O painel mostra título, imagem, tamanho, se o autor marcou
+   compatibilidade com o **Build 42** e os **Mod IDs** encontrados na descrição. Desmarque os que não quiser.
+3. **Salve** e reinicie o servidor. O jogo baixa os arquivos da Steam ao iniciar; os jogadores baixam
+   automaticamente ao entrar.
+4. Depois do download, o painel lê o `mod.info` de cada mod e mostra os Mod IDs reais. Ele avisa quando um Mod ID
+   ativado não existe nos arquivos e indica atualizações publicadas na Oficina.
+
+O painel grava `WorkshopItems=`, `Mods=` (formato do Build 42, cada ID com `\` na frente) e `Map=` (mapas de mods
+antes do mapa base) no `.ini` do servidor, com backup automático. Use **Ordem de carregamento** para colocar frameworks e
+bibliotecas primeiro. Use só mods marcados para o Build 42: mods do Build 41 costumam quebrar o mundo.
+
 ## Backups e restauração
 
 - O jogo cria um backup ao iniciar (guarda os últimos 5) e outro ao mudar de versão, em `data/zomboid/backups/`.
@@ -133,6 +150,7 @@ panel-rs/             Painel web (Rust: axum + tokio; frontend HTML/CSS/JS embut
   src/main.rs         Rotas HTTP, autenticação, status, agendamentos
   src/opts.rs         Leitura/validação/gravação de todas as opções do .ini e do sandbox
   src/world.rs        Backups de mundo, restauração, mundo novo
+  src/workshop.rs     Oficina da Steam: consulta, leitura do mod.info, Mods/Map
   src/auth.rs         Credenciais (argon2) e primeiro acesso
   src/rcon.rs         Cliente RCON
   static/             Interface
