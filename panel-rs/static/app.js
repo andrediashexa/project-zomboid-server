@@ -35,23 +35,23 @@ async function api(path, { method = 'GET', body } = {}) {
     opt.body = JSON.stringify(body ?? {});
   }
   const r = await fetch('/api' + path, opt);
-  if (r.status === 401) { location.href = '/login'; throw new Error('sessão expirada'); }
+  if (r.status === 401) { location.href = '/login'; throw new Error(t('sessão expirada')); }
   let j = {};
   try { j = await r.json(); } catch {}
-  if (r.status === 403 && j.must_change) { location.href = '/setup'; throw new Error(j.error); }
-  if (!r.ok) { const e = new Error(j.error || `Erro ${r.status}`); e.status = r.status; throw e; }
+  if (r.status === 403 && j.must_change) { location.href = '/setup'; throw new Error(tS(j.error)); }
+  if (!r.ok) { const e = new Error(tS(j.error) || t('Erro {0}', r.status)); e.status = r.status; throw e; }
   return j;
 }
 
 function toast(msg, type = 'ok', ms = 4200) {
-  const t = h('div', { class: 'toast ' + type }, msg);
-  $('#toasts').append(t);
-  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, ms);
-  return t;
+  const el = h('div', { class: 'toast ' + type }, msg);
+  $('#toasts').append(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, ms);
+  return el;
 }
 async function run(fn, okMsg) {
-  try { const r = await fn(); const m = okMsg || r?.msg; if (m) toast(m); return r; }
-  catch (e) { toast(e.message, 'bad', 7000); return null; }
+  try { const r = await fn(); const m = okMsg || tS(r?.msg); if (m) toast(m); return r; }
+  catch (e) { toast(tS(e.message), 'bad', 7000); return null; }
 }
 
 function modal({ title, body, actions, wide }) {
@@ -59,7 +59,7 @@ function modal({ title, body, actions, wide }) {
     const close = v => { bg.remove(); document.removeEventListener('keydown', esc); resolve(v); };
     const esc = e => { if (e.key === 'Escape') close(null); };
     document.addEventListener('keydown', esc);
-    const foot = h('div', { class: 'modal-f' }, (actions || [{ label: 'Fechar', value: null }]).map(a =>
+    const foot = h('div', { class: 'modal-f' }, (actions || [{ label: t('Fechar'), value: null }]).map(a =>
       h('button', { class: 'btn ' + (a.cls || ''), onclick: () => close(typeof a.value === 'function' ? a.value() : a.value) }, a.label)));
     const bg = h('div', { class: 'modal-bg', onmousedown: e => { if (e.target === bg) close(null); } },
       h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog' },
@@ -68,8 +68,8 @@ function modal({ title, body, actions, wide }) {
     setTimeout(() => (bg.querySelector('input,select,textarea') || foot.lastChild)?.focus(), 30);
   });
 }
-const confirmBox = (title, text, label = 'Confirmar', danger = false) =>
-  modal({ title, body: text, actions: [{ label: 'Cancelar', value: false }, { label, value: true, cls: danger ? 'btn-danger' : 'btn-primary' }] });
+const confirmBox = (title, text, label = t('Confirmar'), danger = false) =>
+  modal({ title, body: text, actions: [{ label: t('Cancelar'), value: false }, { label, value: true, cls: danger ? 'btn-danger' : 'btn-primary' }] });
 
 /** Formulário em modal. fields: [{name,label,type,options,value,placeholder}] */
 function formBox(title, fields, label = 'OK', intro) {
@@ -83,19 +83,19 @@ function formBox(title, fields, label = 'OK', intro) {
     return [h('label', {}, f.label), el];
   }));
   let bodyOk;
-  const p = modal({ title, body, actions: [{ label: 'Cancelar', value: null }, { label, cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value])) }] });
+  const p = modal({ title, body, actions: [{ label: t('Cancelar'), value: null }, { label, cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value])) }] });
   setTimeout(() => { bodyOk = $('#modal-root .modal-f .btn-primary'); }, 0);
   return p;
 }
 
 const fmtBytes = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
-const fmtDate = s => s ? new Date(s).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const fmtDate = s => s ? new Date(s).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—';
 function rel(s) {
   if (!s) return '—';
   const d = (Date.now() - new Date(s).getTime()) / 1000;
   const f = Math.abs(d), fut = d < 0;
-  const v = f < 60 ? 'menos de 1 min' : f < 3600 ? Math.round(f / 60) + ' min' : f < 86400 ? Math.round(f / 3600) + ' h' : Math.round(f / 86400) + ' d';
-  return fut ? 'em ' + v : 'há ' + v;
+  const v = f < 60 ? t('menos de 1 min') : f < 3600 ? Math.round(f / 60) + ' min' : f < 86400 ? Math.round(f / 3600) + ' h' : Math.round(f / 86400) + ' d';
+  return fut ? t('em {0}', v) : t('há {0}', v);
 }
 function dur(s) {
   if (!s) return '—';
@@ -118,7 +118,7 @@ let leaveGuard = null;   // função que retorna true se há alterações não s
 const statusSubs = new Set();
 
 const STATE = {
-  online: ['online', 'Online'], starting: ['starting', 'Iniciando'], stopped: ['stopped', 'Parado'], offline: ['offline', 'Offline'],
+  online: ['online', 'Online'], starting: ['starting', t('Iniciando')], stopped: ['stopped', t('Parado')], offline: ['offline', 'Offline'],
 };
 
 async function pollStatus() {
@@ -135,9 +135,9 @@ function renderChrome() {
   if (!ST) return;
   const [cls, label] = STATE[ST.status.state] || STATE.offline;
   $('#srv-name').textContent = ST.name;
-  document.title = `${ST.name} · Painel`;
+  document.title = `${ST.name} · ${t('Painel')}`;
   const ss = $('#side-status');
-  ss.replaceChildren(h('span', { class: 'dot ' + cls }), h('span', { class: 'txt' }, label + (ST.status.state === 'online' ? ` · ${ST.status.players.length} online` : '')));
+  ss.replaceChildren(h('span', { class: 'dot ' + cls }), h('span', { class: 'txt' }, label + (ST.status.state === 'online' ? ' · ' + t('{0} online', ST.status.players.length) : '')));
 
   // ações do topo
   const ta = $('#top-actions');
@@ -148,17 +148,17 @@ function renderChrome() {
   b.replaceChildren();
   if (ST.pending) {
     b.append(h('div', { class: 'alert alert-warn' }, '⏳',
-      h('span', { class: 'grow' }, h('b', {}, ST.pending.kind === 'stop' ? 'Desligamento agendado' : 'Reinício agendado'), ` · ${ST.pending.msg} · executa em `, h('b', { class: 'cd', 'data-at': ST.pending.at }, countdown(ST.pending.at))),
-      h('button', { class: 'btn btn-sm', onclick: () => run(() => api('/server/cancel', { method: 'POST' })).then(pollStatus) }, 'Cancelar')));
+      h('span', { class: 'grow' }, h('b', {}, ST.pending.kind === 'stop' ? t('Desligamento agendado') : t('Reinício agendado')), ` · ${tS(ST.pending.msg)} · ${t('executa em')} `, h('b', { class: 'cd', 'data-at': ST.pending.at }, countdown(ST.pending.at))),
+      h('button', { class: 'btn btn-sm', onclick: () => run(() => api('/server/cancel', { method: 'POST' })).then(pollStatus) }, t('Cancelar'))));
   } else if (ST.restart_needed) {
     b.append(h('div', { class: 'alert alert-info' }, 'ℹ',
-      h('span', { class: 'grow' }, 'Há configurações salvas que só passam a valer depois de reiniciar o servidor.'),
-      h('button', { class: 'btn btn-sm', onclick: () => restartFlow() }, 'Reiniciar…')));
+      h('span', { class: 'grow' }, t('Há configurações salvas que só passam a valer depois de reiniciar o servidor.')),
+      h('button', { class: 'btn btn-sm', onclick: () => restartFlow() }, t('Reiniciar…'))));
   }
   if (ST.default_pass) {
     b.append(h('div', { class: 'alert alert-bad' }, '🔓',
-      h('span', { class: 'grow' }, h('b', {}, 'O painel está com a senha padrão admin / admin.'), ' Qualquer pessoa na rede pode entrar e controlar o servidor.'),
-      h('button', { class: 'btn btn-sm', onclick: changePassword }, 'Alterar senha')));
+      h('span', { class: 'grow' }, h('b', {}, t('O painel está com a senha padrão admin / admin.')), t(' Qualquer pessoa na rede pode entrar e controlar o servidor.')),
+      h('button', { class: 'btn btn-sm', onclick: changePassword }, t('Alterar senha'))));
   }
 }
 
@@ -171,13 +171,13 @@ async function changePassword() {
     confirm: h('input', { type: 'password', autocomplete: 'new-password', minlength: 8, maxlength: 128 }),
   };
   const body = h('div', { class: 'stack' },
-    h('label', {}, 'Senha atual'), f.current,
-    h('label', {}, 'Usuário'), f.user,
-    h('label', {}, 'Nova senha (mínimo 8 caracteres)'), f.password,
-    h('label', {}, 'Repita a nova senha'), f.confirm,
-    h('div', { class: 'mut', style: { fontSize: '12.5px' } }, 'Outras sessões abertas do painel serão encerradas.'));
+    h('label', {}, t('Senha atual')), f.current,
+    h('label', {}, t('Usuário')), f.user,
+    h('label', {}, t('Nova senha (mínimo 8 caracteres)')), f.password,
+    h('label', {}, t('Repita a nova senha')), f.confirm,
+    h('div', { class: 'mut', style: { fontSize: '12.5px' } }, t('Outras sessões abertas do painel serão encerradas.')));
   for (;;) {
-    const r = await modal({ title: 'Alterar senha do painel', body, actions: [{ label: 'Cancelar', value: null }, { label: 'Salvar', cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value])) }] });
+    const r = await modal({ title: t('Alterar senha do painel'), body, actions: [{ label: t('Cancelar'), value: null }, { label: t('Salvar'), cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value])) }] });
     if (!r) return;
     if (r.password !== r.confirm) { toast('As senhas não conferem.', 'bad'); continue; }
     if (await run(() => api('/account/password', { method: 'POST', body: { action: 'change', ...r } }))) { pollStatus(); return; }
@@ -188,27 +188,27 @@ setInterval(() => document.querySelectorAll('.cd[data-at]').forEach(e => e.textC
 function serverButtons(compact) {
   if (!ST) return [];
   const s = ST.status.state;
-  const lbl = t => h('span', { class: compact ? 'lbl' : '' }, t);
+  const lbl = x => h('span', { class: compact ? 'lbl' : '' }, x);
   if (s === 'online') return [
-    h('button', { class: 'btn btn-sm', title: 'Salvar o mundo agora', onclick: () => run(() => api('/server/save', { method: 'POST' })) }, '💾', lbl('Salvar')),
-    h('button', { class: 'btn btn-sm', disabled: !!ST.pending, onclick: () => restartFlow() }, '⟳', lbl('Reiniciar')),
-    h('button', { class: 'btn btn-sm btn-danger', disabled: !!ST.pending, onclick: () => stopFlow() }, '■', lbl('Parar')),
+    h('button', { class: 'btn btn-sm', title: t('Salvar o mundo agora'), onclick: () => run(() => api('/server/save', { method: 'POST' })) }, '💾', lbl(t('Salvar'))),
+    h('button', { class: 'btn btn-sm', disabled: !!ST.pending, onclick: () => restartFlow() }, '⟳', lbl(t('Reiniciar'))),
+    h('button', { class: 'btn btn-sm btn-danger', disabled: !!ST.pending, onclick: () => stopFlow() }, '■', lbl(t('Parar'))),
   ];
-  if (s === 'starting') return [h('span', { class: 'badge badge-warn' }, h('span', { class: 'spinner' }), ' ', ST.status.phase || 'Iniciando…')];
-  return [h('button', { class: 'btn btn-sm btn-primary', onclick: startServer }, '▶', lbl('Iniciar'))];
+  if (s === 'starting') return [h('span', { class: 'badge badge-warn' }, h('span', { class: 'spinner' }), ' ', tS(ST.status.phase) || t('Iniciando…'))];
+  return [h('button', { class: 'btn btn-sm btn-primary', onclick: startServer }, '▶', lbl(t('Iniciar')))];
 }
 
-const DELAYS = [{ v: '0', l: 'Agora' }, { v: '1', l: 'Em 1 minuto' }, { v: '5', l: 'Em 5 minutos' }, { v: '10', l: 'Em 10 minutos' }, { v: '15', l: 'Em 15 minutos' }];
+const DELAYS = [{ v: '0', l: t('Agora') }, { v: '1', l: t('Em 1 minuto') }, { v: '5', l: t('Em 5 minutos') }, { v: '10', l: t('Em 10 minutos') }, { v: '15', l: t('Em 15 minutos') }];
 async function restartFlow() {
   const players = ST?.status.players.length || 0;
-  const r = await formBox('Reiniciar servidor', [{ name: 'm', label: 'Quando', type: 'select', options: DELAYS, value: players ? '5' : '0' }], 'Reiniciar',
-    players ? `${players} jogador(es) online receberão avisos no chat antes do reinício. O mundo é salvo antes de desligar.` : 'Ninguém online. O mundo é salvo antes de desligar e o servidor volta em cerca de 2 minutos.');
+  const r = await formBox(t('Reiniciar servidor'), [{ name: 'm', label: t('Quando'), type: 'select', options: DELAYS, value: players ? '5' : '0' }], t('Reiniciar'),
+    players ? t('{0} jogador(es) online receberão avisos no chat antes do reinício. O mundo é salvo antes de desligar.', players) : t('Ninguém online. O mundo é salvo antes de desligar e o servidor volta em cerca de 2 minutos.'));
   if (r) run(() => api('/server/restart', { method: 'POST', body: { minutes: +r.m } })).then(pollStatus);
 }
 async function stopFlow() {
   const players = ST?.status.players.length || 0;
-  const r = await formBox('Parar servidor', [{ name: 'm', label: 'Quando', type: 'select', options: DELAYS, value: players ? '5' : '0' }], 'Parar servidor',
-    'O mundo é salvo antes de desligar. O servidor fica parado até alguém clicar em “Iniciar” (o reinício automático também não o liga).');
+  const r = await formBox(t('Parar servidor'), [{ name: 'm', label: t('Quando'), type: 'select', options: DELAYS, value: players ? '5' : '0' }], t('Parar servidor'),
+    t('O mundo é salvo antes de desligar. O servidor fica parado até alguém clicar em “Iniciar” (o reinício automático também não o liga).'));
   if (r) run(() => api('/server/stop', { method: 'POST', body: { minutes: +r.m } })).then(pollStatus);
 }
 async function startServer() {
@@ -219,21 +219,21 @@ async function startServer() {
 // ============================================================ roteador
 
 const ROUTES = {
-  '': ['Painel', pageDashboard],
-  jogadores: ['Jogadores', pagePlayers],
+  '': [t('Painel'), pageDashboard],
+  jogadores: [t('Jogadores'), pagePlayers],
   console: ['Console', pageConsole],
-  servidor: ['Configurações do servidor', v => pageSettings(v, 'ini')],
-  mundo: ['Regras do mundo (sandbox)', v => pageSettings(v, 'sandbox')],
-  nascimento: ['Nascimento', pageSpawn],
-  agendamentos: ['Agendamentos', pageSchedule],
+  servidor: [t('Configurações do servidor'), v => pageSettings(v, 'ini')],
+  mundo: [t('Regras do mundo (sandbox)'), v => pageSettings(v, 'sandbox')],
+  nascimento: [t('Nascimento'), pageSpawn],
+  agendamentos: [t('Agendamentos'), pageSchedule],
   backups: ['Backups', pageBackups],
-  arquivos: ['Arquivos de configuração', pageFiles],
+  arquivos: [t('Arquivos de configuração'), pageFiles],
 };
 let cleanup = null, currentHash = location.hash;
 
 function route() {
   if (leaveGuard && leaveGuard() && location.hash !== currentHash) {
-    if (!confirm('Há alterações não salvas. Sair mesmo assim?')) { history.replaceState(null, '', currentHash || '#/'); return; }
+    if (!confirm(t('Há alterações não salvas. Sair mesmo assim?'))) { history.replaceState(null, '', currentHash || '#/'); return; }
   }
   currentHash = location.hash;
   leaveGuard = null;
@@ -246,9 +246,9 @@ function route() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.r === key));
   $('#sidebar').classList.remove('open');
   const v = $('#view');
-  v.replaceChildren(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), 'Carregando…'));
+  v.replaceChildren(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), t('Carregando…')));
   window.scrollTo(0, 0);
-  Promise.resolve(fn(v)).catch(e => v.replaceChildren(h('div', { class: 'alert alert-bad' }, 'Erro ao carregar: ' + e.message)));
+  Promise.resolve(fn(v)).catch(e => v.replaceChildren(h('div', { class: 'alert alert-bad' }, t('Erro ao carregar: ') + e.message)));
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('beforeunload', e => { if (leaveGuard && leaveGuard()) { e.preventDefault(); e.returnValue = ''; } });
@@ -270,52 +270,52 @@ async function pageDashboard(v) {
     const s = ST.status, [cls, label] = STATE[s.state] || STATE.offline;
     hero.replaceChildren(
       h('div', { class: 'hero' },
-        h('div', { class: 'hero-state' }, h('span', { class: 'dot ' + cls }), h('div', {}, h('b', {}, label), h('div', { class: 'mut' }, s.state === 'online' ? `Online há ${dur(s.online_since)}` : s.phase))),
+        h('div', { class: 'hero-state' }, h('span', { class: 'dot ' + cls }), h('div', {}, h('b', {}, label), h('div', { class: 'mut' }, s.state === 'online' ? t('Online há {0}', dur(s.online_since)) : tS(s.phase)))),
         h('span', { class: 'sp' }),
         h('div', { class: 'row' }, serverButtons(false))),
       h('div', { class: 'stats' },
-        h('div', { class: 'stat' }, h('small', {}, 'Jogadores'), h('b', {}, s.state === 'online' ? `${s.players.length} / ${opt('MaxPlayers') || '?'}` : '—')),
-        h('div', { class: 'stat' }, h('small', {}, 'Versão do jogo'), h('b', {}, s.version || '—')),
-        h('div', { class: 'stat' }, h('small', {}, 'Próximo reinício automático'), h('b', {}, ST.next_restart ? new Date(ST.next_restart).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + rel(ST.next_restart) : 'Desativado')),
-        h('div', { class: 'stat' }, h('small', {}, 'PvP'), h('b', {}, opt('PVP') === 'true' ? 'Ligado' : 'Desligado'))));
+        h('div', { class: 'stat' }, h('small', {}, t('Jogadores')), h('b', {}, s.state === 'online' ? `${s.players.length} / ${opt('MaxPlayers') || '?'}` : '—')),
+        h('div', { class: 'stat' }, h('small', {}, t('Versão do jogo')), h('b', {}, s.version || '—')),
+        h('div', { class: 'stat' }, h('small', {}, t('Próximo reinício automático')), h('b', {}, ST.next_restart ? new Date(ST.next_restart).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) + ' · ' + rel(ST.next_restart) : t('Desativado'))),
+        h('div', { class: 'stat' }, h('small', {}, 'PvP'), h('b', {}, opt('PVP') === 'true' ? t('Ligado') : t('Desligado')))));
     playersCard.replaceChildren(
-      h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, 'Jogadores online'), h('a', { href: '#/jogadores', class: 'btn btn-sm btn-ghost' }, 'Gerenciar →')),
+      h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, t('Jogadores online')), h('a', { href: '#/jogadores', class: 'btn btn-sm btn-ghost' }, t('Gerenciar →'))),
       h('div', { class: 'stack', style: { marginTop: '12px' } },
         s.players.length ? s.players.map(p => h('div', { class: 'player-chip' }, avatar(p), h('span', { class: 'grow' }, p),
-          h('button', { class: 'btn btn-xs btn-ghost', onclick: () => playerMenu(p) }, 'Ações'))) :
-          h('div', { class: 'empty' }, s.state === 'online' ? 'Ninguém online agora.' : 'Servidor fora do ar.')));
+          h('button', { class: 'btn btn-xs btn-ghost', onclick: () => playerMenu(p) }, t('Ações')))) :
+          h('div', { class: 'empty' }, s.state === 'online' ? t('Ninguém online agora.') : t('Servidor fora do ar.'))));
   };
   statusSubs.add(draw);
 
-  const msg = h('input', { class: 'grow', placeholder: 'Ex.: Vou reiniciar o servidor às 22h', maxlength: 200 });
-  const send = () => msg.value.trim() && run(() => api('/broadcast', { method: 'POST', body: { text: msg.value } }), 'Mensagem enviada.').then(r => r && (msg.value = ''));
+  const msg = h('input', { class: 'grow', placeholder: t('Ex.: Vou reiniciar o servidor às 22h'), maxlength: 200 });
+  const send = () => msg.value.trim() && run(() => api('/broadcast', { method: 'POST', body: { text: msg.value } }), t('Mensagem enviada.')).then(r => r && (msg.value = ''));
   msg.addEventListener('keydown', e => e.key === 'Enter' && send());
 
   const pw = h('code', {}, '••••••');
   const connect = h('div', { class: 'card' },
-    h('h2', {}, 'Como conectar'),
+    h('h2', {}, t('Como conectar')),
     h('div', { class: 'kv' },
-      h('span', {}, 'Servidor'), h('code', {}, host), h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(host) }, 'Copiar'),
-      h('span', {}, 'Porta'), h('code', {}, opt('DefaultPort') || '16261'), h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(opt('DefaultPort') || '16261') }, 'Copiar'),
-      h('span', {}, 'Senha'), pw, h('div', { class: 'row nowrap' },
-        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { pwShown = !pwShown; pw.textContent = pwShown ? (opt('Password') || '(sem senha)') : '••••••'; } }, 'Mostrar'),
-        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(opt('Password')) }, 'Copiar'))),
-    h('p', { class: 'mut', style: { margin: '12px 0 0', fontSize: '13px' } }, 'No jogo: Join → Add, preencha IP, porta e senha. Usuário e senha da conta são criados no primeiro acesso.'));
+      h('span', {}, t('Servidor')), h('code', {}, host), h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(host) }, t('Copiar')),
+      h('span', {}, t('Porta')), h('code', {}, opt('DefaultPort') || '16261'), h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(opt('DefaultPort') || '16261') }, t('Copiar')),
+      h('span', {}, t('Senha')), pw, h('div', { class: 'row nowrap' },
+        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { pwShown = !pwShown; pw.textContent = pwShown ? (opt('Password') || '(sem senha)') : '••••••'; } }, t('Mostrar')),
+        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => copy(opt('Password')) }, t('Copiar')))),
+    h('p', { class: 'mut', style: { margin: '12px 0 0', fontSize: '13px' } }, t('No jogo: Join → Add, preencha IP, porta e senha. Usuário e senha da conta são criados no primeiro acesso.')));
 
-  const quick = h('div', { class: 'card' }, h('h2', {}, 'Atalhos'),
+  const quick = h('div', { class: 'card' }, h('h2', {}, t('Atalhos')),
     h('div', { class: 'stack' },
-      [['#/servidor', '⚙', 'Configurações do servidor', 'Nome, senha, PvP, safehouses, chat…'],
-       ['#/mundo', '🌎', 'Regras do mundo', 'Zumbis, loot, água e luz, XP…'],
-       ['#/console', '⌨', 'Console', 'Logs ao vivo e comandos de admin'],
-       ['#/backups', '💾', 'Backups', 'Mundos e configurações salvas']].map(([href, ic, t, d]) =>
-        h('a', { href, class: 'player-chip', style: { textDecoration: 'none', color: 'inherit' } }, h('span', { style: { fontSize: '18px' } }, ic), h('div', { class: 'grow' }, h('div', {}, t), h('small', {}, d)), '›'))));
+      [['#/servidor', '⚙', t('Configurações do servidor'), t('Nome, senha, PvP, safehouses, chat…')],
+       ['#/mundo', '🌎', t('Regras do mundo'), t('Zumbis, loot, água e luz, XP…')],
+       ['#/console', '⌨', 'Console', t('Logs ao vivo e comandos de admin')],
+       ['#/backups', '💾', 'Backups', t('Mundos e configurações salvas')]].map(([href, ic, ti, d]) =>
+        h('a', { href, class: 'player-chip', style: { textDecoration: 'none', color: 'inherit' } }, h('span', { style: { fontSize: '18px' } }, ic), h('div', { class: 'grow' }, h('div', {}, ti), h('small', {}, d)), '›'))));
 
   v.replaceChildren(h('div', { class: 'grid g2' },
     hero,
     playersCard,
     h('div', { class: 'stack' },
-      h('div', { class: 'card' }, h('h2', {}, 'Mensagem para todos'), h('div', { class: 'row nowrap' }, msg, h('button', { class: 'btn btn-primary', onclick: send }, 'Enviar')),
-        h('p', { class: 'mut', style: { margin: '10px 0 0', fontSize: '13px' } }, 'Aparece no chat e no topo da tela de todos os jogadores online.')),
+      h('div', { class: 'card' }, h('h2', {}, t('Mensagem para todos')), h('div', { class: 'row nowrap' }, msg, h('button', { class: 'btn btn-primary', onclick: send }, t('Enviar'))),
+        h('p', { class: 'mut', style: { margin: '10px 0 0', fontSize: '13px' } }, t('Aparece no chat e no topo da tela de todos os jogadores online.'))),
       connect),
     quick));
   draw();
@@ -323,10 +323,10 @@ async function pageDashboard(v) {
 
 // ============================================================ Jogadores
 
-const LEVELS = [['admin', 'Admin'], ['moderator', 'Moderador'], ['overseer', 'Supervisor'], ['gm', 'Game master'], ['observer', 'Observador'], ['user', 'Jogador']];
+const LEVELS = [['admin', 'Admin'], ['moderator', t('Moderador')], ['overseer', t('Supervisor')], ['gm', 'Game master'], ['observer', t('Observador')], ['user', t('Jogador')]];
 const roleBadge = r => {
   const map = { admin: 'badge-bad', moderator: 'badge-warn', overseer: 'badge-info', gm: 'badge-info', observer: '', user: '', banned: 'badge-bad' };
-  const lbl = Object.fromEntries(LEVELS)[r] || (r === 'banned' ? 'Banido' : r);
+  const lbl = Object.fromEntries(LEVELS)[r] || (r === 'banned' ? t('Banido') : r);
   return h('span', { class: 'badge ' + (map[r] ?? '') }, lbl);
 };
 
@@ -336,25 +336,25 @@ async function playerAction(action, user, arg = '') {
 async function playerMenu(user, after) {
   const online = ST?.status.players || [];
   const a = await modal({
-    title: user, body: h('div', { class: 'stack' }, h('div', {}, 'O que fazer com este jogador?')),
+    title: user, body: h('div', { class: 'stack' }, h('div', {}, t('O que fazer com este jogador?'))),
     actions: [
-      { label: 'Fechar', value: null },
-      { label: 'Teleportar…', value: 'tp' }, { label: 'Nível de acesso…', value: 'access' },
-      { label: 'Expulsar…', value: 'kick', cls: 'btn-danger' }, { label: 'Banir…', value: 'ban', cls: 'btn-danger' },
+      { label: t('Fechar'), value: null },
+      { label: t('Teleportar…'), value: 'tp' }, { label: t('Nível de acesso…'), value: 'access' },
+      { label: t('Expulsar…'), value: 'kick', cls: 'btn-danger' }, { label: t('Banir…'), value: 'ban', cls: 'btn-danger' },
     ],
   });
   if (!a) return;
   if (a === 'kick' || a === 'ban') {
-    const r = await formBox(a === 'kick' ? `Expulsar ${user}` : `Banir ${user}`, [{ name: 'reason', label: 'Motivo (opcional)', placeholder: 'Aparece para o jogador' }], a === 'kick' ? 'Expulsar' : 'Banir',
-      a === 'ban' ? 'O jogador não conseguirá mais entrar até ser desbanido.' : 'O jogador é desconectado, mas pode voltar.');
+    const r = await formBox(a === 'kick' ? t('Expulsar {0}', user) : t('Banir {0}', user), [{ name: 'reason', label: t('Motivo (opcional)'), placeholder: t('Aparece para o jogador') }], a === 'kick' ? t('Expulsar') : t('Banir'),
+      a === 'ban' ? t('O jogador não conseguirá mais entrar até ser desbanido.') : t('O jogador é desconectado, mas pode voltar.'));
     if (r) await playerAction(a, user, r.reason);
   } else if (a === 'access') {
-    const r = await formBox(`Nível de acesso de ${user}`, [{ name: 'lv', label: 'Nível', type: 'select', options: LEVELS.map(([v, l]) => ({ v, l })), value: 'user' }], 'Aplicar');
+    const r = await formBox(t('Nível de acesso de {0}', user), [{ name: 'lv', label: t('Nível'), type: 'select', options: LEVELS.map(([v, l]) => ({ v, l })), value: 'user' }], t('Aplicar'));
     if (r) await playerAction('access', user, r.lv);
   } else if (a === 'tp') {
     const others = online.filter(p => p !== user);
     if (!others.length) return toast('Não há outro jogador online para servir de destino.', 'warn');
-    const r = await formBox(`Teleportar ${user}`, [{ name: 'to', label: 'Até o jogador', type: 'select', options: others }], 'Teleportar');
+    const r = await formBox(t('Teleportar {0}', user), [{ name: 'to', label: t('Até o jogador'), type: 'select', options: others }], t('Teleportar'));
     if (r) await playerAction('teleport', user, r.to);
   }
   after && after();
@@ -363,23 +363,23 @@ async function playerMenu(user, after) {
 async function pagePlayers(v) {
   const data = await api('/players');
   const online = new Set(ST?.status.players || data.online);
-  const q = h('input', { placeholder: 'Filtrar contas…', style: { width: '220px' } });
+  const q = h('input', { placeholder: t('Filtrar contas…'), style: { width: '220px' } });
   const tbody = h('tbody');
   const drawAccounts = () => {
     const f = q.value.toLowerCase();
     const rows = data.accounts.filter(a => a.username.toLowerCase().includes(f));
     tbody.replaceChildren(...(rows.length ? rows.map(a => h('tr', {},
-      h('td', {}, h('div', { class: 'row nowrap' }, avatar(a.username), h('span', {}, a.username), online.has(a.username) && h('span', { class: 'badge badge-acc' }, '● online'))),
+      h('td', {}, h('div', { class: 'row nowrap' }, avatar(a.username), h('span', {}, a.username), online.has(a.username) && h('span', { class: 'badge badge-acc' }, t('● online')))),
       h('td', {}, roleBadge(a.role)),
-      h('td', { title: a.last_connection || '' }, a.last_connection ? rel(a.last_connection.replace(' ', 'T') + 'Z') : h('span', { class: 'mut2' }, 'nunca')),
+      h('td', { title: a.last_connection || '' }, a.last_connection ? rel(a.last_connection.replace(' ', 'T') + 'Z') : h('span', { class: 'mut2' }, t('nunca'))),
       h('td', { style: { textAlign: 'right' } },
         h('div', { class: 'row nowrap', style: { justifyContent: 'flex-end' } },
-          h('select', { class: 'btn-sm', title: 'Nível de acesso', onchange: async e => { await playerAction('access', a.username, e.target.value); reload(); } },
+          h('select', { class: 'btn-sm', title: t('Nível de acesso'), onchange: async e => { await playerAction('access', a.username, e.target.value); reload(); } },
             LEVELS.map(([val, l]) => h('option', { value: val, selected: a.role === val }, l))),
           a.role === 'banned'
-            ? h('button', { class: 'btn btn-sm', onclick: async () => { await playerAction('unban', a.username); reload(); } }, 'Desbanir')
-            : h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { const r = await formBox(`Banir ${a.username}`, [{ name: 'reason', label: 'Motivo (opcional)' }], 'Banir'); if (r) { await playerAction('ban', a.username, r.reason); reload(); } } }, 'Banir'))))) :
-      [h('tr', {}, h('td', { colspan: 4, class: 'empty' }, 'Nenhuma conta encontrada.'))]));
+            ? h('button', { class: 'btn btn-sm', onclick: async () => { await playerAction('unban', a.username); reload(); } }, t('Desbanir'))
+            : h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { const r = await formBox(t('Banir {0}', a.username), [{ name: 'reason', label: t('Motivo (opcional)') }], t('Banir')); if (r) { await playerAction('ban', a.username, r.reason); reload(); } } }, t('Banir')))))) :
+      [h('tr', {}, h('td', { colspan: 4, class: 'empty' }, t('Nenhuma conta encontrada.')))]));
   };
   q.addEventListener('input', drawAccounts);
   const reload = () => route();
@@ -387,27 +387,27 @@ async function pagePlayers(v) {
   const onlineCard = h('div', { class: 'card' });
   const drawOnline = () => {
     const list = ST?.status.players || [];
-    onlineCard.replaceChildren(h('h2', {}, `Online agora (${list.length})`),
+    onlineCard.replaceChildren(h('h2', {}, t('Online agora ({0})', list.length)),
       list.length ? h('div', { class: 'grid g3' }, list.map(p => h('div', { class: 'player-chip' }, avatar(p), h('span', { class: 'grow' }, p),
-        h('button', { class: 'btn btn-xs', onclick: () => playerMenu(p) }, 'Ações')))) :
-        h('div', { class: 'empty' }, ST?.status.state === 'online' ? 'Ninguém online.' : 'Servidor fora do ar.'));
+        h('button', { class: 'btn btn-xs', onclick: () => playerMenu(p) }, t('Ações'))))) :
+        h('div', { class: 'empty' }, ST?.status.state === 'online' ? t('Ninguém online.') : t('Servidor fora do ar.')));
   };
   statusSubs.add(drawOnline);
 
   const addUser = async () => {
-    const r = await formBox('Criar conta', [{ name: 'u', label: 'Usuário' }, { name: 'p', label: 'Senha', type: 'password' }], 'Criar',
-      'Útil se o servidor estiver fechado (opção “Aberto” desligada): só entra quem tiver conta.');
+    const r = await formBox(t('Criar conta'), [{ name: 'u', label: t('Usuário') }, { name: 'p', label: t('Senha'), type: 'password' }], t('Criar'),
+      t('Útil se o servidor estiver fechado (opção “Aberto” desligada): só entra quem tiver conta.'));
     if (r && r.u) { await playerAction('adduser', r.u, r.p); reload(); }
   };
 
   v.replaceChildren(h('div', { class: 'stack', style: { gap: '16px' } },
     onlineCard,
     h('div', { class: 'card' },
-      h('div', { class: 'row', style: { marginBottom: '10px' } }, h('h2', { class: 'grow', style: { margin: 0 } }, `Contas (${data.accounts.length})`), q, h('button', { class: 'btn btn-sm', onclick: addUser }, '+ Criar conta')),
-      h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Usuário'), h('th', {}, 'Acesso'), h('th', {}, 'Última conexão'), h('th', {}))), tbody)),
-      h('p', { class: 'mut', style: { fontSize: '12.5px', margin: '10px 0 0' } }, 'Mudanças de acesso valem na hora para quem está online. Algumas ações exigem que o servidor esteja ligado.')),
-    data.bans.length ? h('div', { class: 'card' }, h('h2', {}, 'Banimentos por IP / Steam'),
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Usuário / Steam ID'), h('th', {}, 'IP'), h('th', {}, 'Motivo'))),
+      h('div', { class: 'row', style: { marginBottom: '10px' } }, h('h2', { class: 'grow', style: { margin: 0 } }, t('Contas ({0})', data.accounts.length)), q, h('button', { class: 'btn btn-sm', onclick: addUser }, t('+ Criar conta'))),
+      h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('Usuário')), h('th', {}, t('Acesso')), h('th', {}, t('Última conexão')), h('th', {}))), tbody)),
+      h('p', { class: 'mut', style: { fontSize: '12.5px', margin: '10px 0 0' } }, t('Mudanças de acesso valem na hora para quem está online. Algumas ações exigem que o servidor esteja ligado.'))),
+    data.bans.length ? h('div', { class: 'card' }, h('h2', {}, t('Banimentos por IP / Steam')),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('Usuário / Steam ID')), h('th', {}, 'IP'), h('th', {}, t('Motivo')))),
         h('tbody', {}, data.bans.map(b => h('tr', {}, h('td', {}, b.username || b.steamid || '—'), h('td', {}, b.ip || '—'), h('td', {}, b.reason || '—')))))) : null));
   drawAccounts(); drawOnline();
 }
@@ -415,23 +415,23 @@ async function pagePlayers(v) {
 // ============================================================ Console
 
 const COMMANDS = [
-  ['players', 'Lista jogadores online'], ['save', 'Salva o mundo'], ['servermsg "texto"', 'Mensagem para todos'],
-  ['help', 'Lista todos os comandos'], ['additem "usuario" "Base.Axe" 1', 'Dá um item'], ['addxp "usuario" Woodwork=100', 'Dá XP numa habilidade'],
-  ['addvehicle "Base.PickUpTruck" "usuario"', 'Cria um veículo perto do jogador'], ['teleport "usuario" "destino"', 'Teleporta até outro jogador'],
-  ['teleportto "usuario" x,y,z', 'Teleporta para coordenadas'], ['godmod "usuario"', 'Liga/desliga modo deus'], ['invisible "usuario"', 'Liga/desliga invisibilidade'],
-  ['noclip "usuario"', 'Atravessar paredes'], ['setaccesslevel "usuario" admin', 'Define nível de acesso'], ['kickuser "usuario"', 'Expulsa'],
-  ['banuser "usuario"', 'Bane'], ['unbanuser "usuario"', 'Desbane'], ['chopper', 'Evento do helicóptero'], ['gunshot', 'Som de tiro aleatório'],
-  ['startrain', 'Começa a chover'], ['stoprain', 'Para a chuva'], ['startstorm', 'Começa uma tempestade'], ['stopweather', 'Para o clima'],
-  ['alarm', 'Dispara alarme (precisa estar num prédio)'], ['createhorde 20 "usuario"', 'Cria uma horda perto do jogador'],
-  ['reloadoptions', 'Recarrega o .ini'], ['showoptions', 'Mostra opções atuais'], ['changeoption Opcao "valor"', 'Altera uma opção do .ini'],
-  ['adduser "usuario" "senha"', 'Cria conta'], ['grantadmin "usuario"', 'Dá admin'], ['removeadmin "usuario"', 'Remove admin'],
+  ['players', t('Lista jogadores online')], ['save', t('Salva o mundo')], [t('servermsg "texto"'), t('Mensagem para todos')],
+  ['help', t('Lista todos os comandos')], [t('additem "usuario" "Base.Axe" 1'), t('Dá um item')], [t('addxp "usuario" Woodwork=100'), t('Dá XP numa habilidade')],
+  [t('addvehicle "Base.PickUpTruck" "usuario"'), t('Cria um veículo perto do jogador')], [t('teleport "usuario" "destino"'), t('Teleporta até outro jogador')],
+  [t('teleportto "usuario" x,y,z'), t('Teleporta para coordenadas')], [t('godmod "usuario"'), t('Liga/desliga modo deus')], [t('invisible "usuario"'), t('Liga/desliga invisibilidade')],
+  [t('noclip "usuario"'), t('Atravessar paredes')], [t('setaccesslevel "usuario" admin'), t('Define nível de acesso')], [t('kickuser "usuario"'), t('Expulsa')],
+  [t('banuser "usuario"'), t('Bane')], [t('unbanuser "usuario"'), t('Desbane')], ['chopper', t('Evento do helicóptero')], ['gunshot', t('Som de tiro aleatório')],
+  ['startrain', t('Começa a chover')], ['stoprain', t('Para a chuva')], ['startstorm', t('Começa uma tempestade')], ['stopweather', t('Para o clima')],
+  ['alarm', t('Dispara alarme (precisa estar num prédio)')], [t('createhorde 20 "usuario"'), t('Cria uma horda perto do jogador')],
+  ['reloadoptions', t('Recarrega o .ini')], ['showoptions', t('Mostra opções atuais')], [t('changeoption Opcao "valor"'), t('Altera uma opção do .ini')],
+  [t('adduser "usuario" "senha"'), t('Cria conta')], [t('grantadmin "usuario"'), t('Dá admin')], [t('removeadmin "usuario"'), t('Remove admin')],
 ];
 
 async function pageConsole(v) {
   const box = h('div', { class: 'console', role: 'log' });
-  const filter = h('input', { placeholder: 'Filtrar…', style: { width: '200px' } });
+  const filter = h('input', { placeholder: t('Filtrar…'), style: { width: '200px' } });
   let level = 'all', follow = true, total = 0;
-  const seg = h('div', { class: 'seg' }, [['all', 'Tudo'], ['w', 'Avisos'], ['e', 'Erros']].map(([k, l]) =>
+  const seg = h('div', { class: 'seg' }, [['all', t('Tudo')], ['w', t('Avisos')], ['e', t('Erros')]].map(([k, l]) =>
     h('button', { class: k === level ? 'on' : '', onclick: e => { level = k; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target)); applyFilter(); } }, l)));
   const followChk = h('input', { type: 'checkbox', checked: true, onchange: e => { follow = e.target.checked; if (follow) box.scrollTop = box.scrollHeight; } });
 
@@ -466,14 +466,14 @@ async function pageConsole(v) {
   const es = new EventSource('/api/console/stream');
   es.addEventListener('init', e => { box.replaceChildren(); add(e.data); });
   es.addEventListener('lines', e => add(e.data));
-  es.addEventListener('reset', () => add('— servidor reiniciado, novo log —', 'sys'));
+  es.addEventListener('reset', () => add(t('— servidor reiniciado, novo log —'), 'sys'));
   es.onerror = () => {};
   cleanup = () => es.close();
 
   const hist = JSON.parse(localStorage.getItem('pz-hist') || '[]');
   let hi = hist.length;
   const dl = h('datalist', { id: 'cmds' }, COMMANDS.map(([c, d]) => h('option', { value: c }, d)));
-  const input = h('input', { list: 'cmds', placeholder: 'Comando de admin (ex.: players, help, additem "nome" "Base.Axe")', autocomplete: 'off' });
+  const input = h('input', { list: 'cmds', placeholder: t('Comando de admin (ex.: players, help, additem "nome" "Base.Axe")'), autocomplete: 'off' });
   const exec = async () => {
     const cmd = input.value.trim();
     if (!cmd) return;
@@ -483,7 +483,7 @@ async function pageConsole(v) {
     follow = true; followChk.checked = true;
     add('> ' + cmd, 'cmd');
     try { const r = await api('/console/cmd', { method: 'POST', body: { cmd } }); add(r.msg || '(sem resposta)', 'res'); }
-    catch (e) { add('Erro: ' + e.message, 'res e'); }
+    catch (e) { add(t('Erro: ') + e.message, 'res e'); }
   };
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') exec();
@@ -491,14 +491,14 @@ async function pageConsole(v) {
     else if (e.key === 'ArrowDown') { hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ''; e.preventDefault(); }
   });
 
-  const help = h('details', { style: { marginTop: '14px' } }, h('summary', { class: 'mut', style: { cursor: 'pointer' } }, 'Comandos úteis'),
+  const help = h('details', { style: { marginTop: '14px' } }, h('summary', { class: 'mut', style: { cursor: 'pointer' } }, t('Comandos úteis')),
     h('div', { class: 'table-wrap', style: { marginTop: '8px' } }, h('table', {}, h('tbody', {}, COMMANDS.map(([c, d]) => h('tr', {},
-      h('td', {}, h('code', {}, c)), h('td', { class: 'mut' }, d), h('td', {}, h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { input.value = c; input.focus(); } }, 'Usar'))))))));
+      h('td', {}, h('code', {}, c)), h('td', { class: 'mut' }, d), h('td', {}, h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { input.value = c; input.focus(); } }, t('Usar')))))))));
 
   v.replaceChildren(
-    h('div', { class: 'toolbar' }, seg, filter, h('label', { class: 'chk' }, followChk, 'Acompanhar'), h('span', { class: 'sp' }),
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { box.replaceChildren(); } }, 'Limpar tela')),
-    box, h('div', { class: 'cmdline' }, input, dl, h('button', { class: 'btn btn-primary', onclick: exec }, 'Executar')), help);
+    h('div', { class: 'toolbar' }, seg, filter, h('label', { class: 'chk' }, followChk, t('Acompanhar')), h('span', { class: 'sp' }),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { box.replaceChildren(); } }, t('Limpar tela'))),
+    box, h('div', { class: 'cmdline' }, input, dl, h('button', { class: 'btn btn-primary', onclick: exec }, t('Executar'))), help);
   input.focus();
 }
 
@@ -506,7 +506,8 @@ async function pageConsole(v) {
 
 const isNumKind = k => k === 'int' || k === 'float';
 // tradução dos rótulos mais comuns das opções do jogo (o original fica no title)
-const TR = {
+// rótulos das opções do jogo (vêm em inglês dos arquivos do jogo; o original fica no title)
+const TR = { pt: {
   'None': 'Nenhum', 'Very Low': 'Muito baixo', 'Low': 'Baixo', 'Normal': 'Normal', 'High': 'Alto', 'Very High': 'Muito alto', 'Insane': 'Insano',
   'Extremely Rare': 'Extremamente raro', 'Rare': 'Raro', 'Common': 'Comum', 'Abundant': 'Abundante', 'Very Rare': 'Muito raro',
   'Very Slow': 'Muito lento', 'Slow': 'Lento', 'Fast': 'Rápido', 'Very Fast': 'Muito rápido', 'Random': 'Aleatório', 'Default': 'Padrão',
@@ -523,14 +524,44 @@ const TR = {
   'Medium': 'Médio', 'Ban': 'Banir', 'Kick': 'Expulsar', 'Mute': 'Silenciar', 'ban': 'banir', 'kick': 'expulsar', 'mute': 'silenciar',
   'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março', 'April': 'Abril', 'May': 'Maio', 'June': 'Junho', 'July': 'Julho', 'August': 'Agosto',
   'September': 'Setembro', 'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro',
+}, es: {
+  'None': 'Ninguno', 'Very Low': 'Muy bajo', 'Low': 'Bajo', 'Normal': 'Normal', 'High': 'Alto', 'Very High': 'Muy alto', 'Insane': 'Extremo',
+  'Extremely Rare': 'Extremadamente raro', 'Rare': 'Raro', 'Common': 'Común', 'Abundant': 'Abundante', 'Very Rare': 'Muy raro',
+  'Very Slow': 'Muy lento', 'Slow': 'Lento', 'Fast': 'Rápido', 'Very Fast': 'Muy rápido', 'Random': 'Aleatorio', 'Default': 'Por defecto',
+  'Never': 'Nunca', 'Extremely Rarely': 'Rarísimo', 'Rarely': 'Raramente', 'Sometimes': 'A veces', 'Often': 'A menudo', 'Very Often': 'Muy a menudo', 'Always': 'Siempre',
+  'Instant': 'Instantáneo', 'Disabled': 'Desactivado', 'Enabled': 'Activado', 'Real-time': 'Tiempo real', 'Once': 'Una vez',
+  'Sprinters': 'Corredores', 'Fast Shamblers': 'Caminan rápido', 'Shamblers': 'Lentos (tambaleantes)',
+  'Superhuman': 'Sobrehumana', 'Weak': 'Débil', 'Tough': 'Resistentes', 'Fragile': 'Frágiles',
+  'Blood and Saliva': 'Sangre y saliva (los arañazos infectan)', 'Saliva Only': 'Solo saliva (solo la mordida infecta)', "Everyone's Infected": 'Todos ya infectados', 'Everyone': 'Todos',
+  'Hidden': 'Oculto', 'Friends': 'Amigos', 'Friends and nearby players': 'Amigos y jugadores cercanos',
+  'Urban Focused': 'Concentrados en ciudades', 'Uniform': 'Uniforme', 'Navigate and Use Doors': 'Navegan y abren puertas', 'Navigate': 'Navegan', 'Basic Navigation': 'Navegación básica',
+  'Long': 'Larga', 'Short': 'Corta', 'Very Long': 'Muy larga', 'Very Short': 'Muy corta', 'Eagle Eyed': 'Vista de águila', 'Poor': 'Mala', 'Pinpoint': 'Precisa',
+  'Very Dark': 'Muy oscura', 'Dark': 'Oscura', 'Bright': 'Clara', 'Very Cold': 'Muy frío', 'Cold': 'Frío', 'Hot': 'Caluroso', 'Very Hot': 'Muy caluroso',
+  'Very Dry': 'Muy seco', 'Dry': 'Seco', 'Rainy': 'Lluvioso', 'Very Rainy': 'Muy lluvioso', 'No Fog': 'Sin niebla', 'Endless Fog': 'Niebla eterna',
+  'Medium': 'Medio', 'Ban': 'Banear', 'Kick': 'Expulsar', 'Mute': 'Silenciar', 'ban': 'banear', 'kick': 'expulsar', 'mute': 'silenciar',
+  'January': 'Enero', 'February': 'Febrero', 'March': 'Marzo', 'April': 'Abril', 'May': 'Mayo', 'June': 'Junio', 'July': 'Julio', 'August': 'Agosto',
+  'September': 'Septiembre', 'October': 'Octubre', 'November': 'Noviembre', 'December': 'Diciembre',
+} };
+const UNITS = {
+  pt: { hour: ['hora', 'horas'], minute: ['min', 'min'], day: ['dia', 'dias'], week: ['semana', 'semanas'], month: ['mês', 'meses'], year: ['ano', 'anos'], second: ['s', 's'] },
+  es: { hour: ['hora', 'horas'], minute: ['min', 'min'], day: ['día', 'días'], week: ['semana', 'semanas'], month: ['mes', 'meses'], year: ['año', 'años'], second: ['s', 's'] },
 };
 function tr(l) {
-  if (TR[l]) return TR[l];
-  return l.replace(/\b(\d+) Hours?\b/g, (_, n) => n + (n === '1' ? ' hora' : ' horas')).replace(/\b(\d+) Minutes?\b/g, (_, n) => n + ' min')
-    .replace(/\b(\d+) Days?\b/g, (_, n) => n + (n === '1' ? ' dia' : ' dias')).replace(/\b(\d+) Weeks?\b/g, (_, n) => n + (n === '1' ? ' semana' : ' semanas'))
-    .replace(/\b(\d+) Months?\b/g, (_, n) => n + (n === '1' ? ' mês' : ' meses')).replace(/\b(\d+) Years?\b/g, (_, n) => n + (n === '1' ? ' ano' : ' anos'))
-    .replace(/\b(\d+) Seconds?\b/g, (_, n) => n + ' s').replace(/\bDays\b/g, 'dias').replace(/\bMonths\b/g, 'meses').replace(/\bYears?\b/g, 'anos')
-    .replace(/\bHour\b/g, 'hora').replace(/\bMinutes\b/g, 'min').replace(/\bSeconds\b/g, 's').replace(/\bInstant\b/g, 'Instantâneo').replace(/\bNever\b/g, 'Nunca');
+  const map = TR[LANG], u = UNITS[LANG];
+  if (!map) return l; // inglês: rótulo original do jogo
+  if (map[l]) return map[l];
+  let r = l;
+  for (const [k, re] of [['hour', 'Hours?'], ['minute', 'Minutes?'], ['day', 'Days?'], ['week', 'Weeks?'], ['month', 'Months?'], ['year', 'Years?'], ['second', 'Seconds?']])
+    r = r.replace(new RegExp('\\b(\\d+) ' + re + '\\b', 'g'), (_, n) => n + ' ' + u[k][n === '1' ? 0 : 1]);
+  return r.replace(/\bDays\b/g, u.day[1]).replace(/\bMonths\b/g, u.month[1]).replace(/\bYears?\b/g, u.year[1])
+    .replace(/\bHour\b/g, u.hour[0]).replace(/\bMinutes\b/g, 'min').replace(/\bSeconds\b/g, 's')
+    .replace(/\bInstant\b/g, map.Instant).replace(/\bNever\b/g, map.Never);
+}
+// nome da opção no idioma do usuário (pt: tradução do painel; en: nome do jogo; es: tradução ou nome do jogo)
+function oname(o) {
+  if (LANG === 'pt') return o.label_pt || o.label;
+  if (LANG === 'es' && o.label_pt) { const x = t(o.label_pt); if (x !== o.label_pt) return x; }
+  return o.label;
 }
 function sameVal(o, a, b) {
   if (a == null || b == null) return a === b;
@@ -539,7 +570,7 @@ function sameVal(o, a, b) {
 }
 function fmtVal(o, v) {
   if (v == null || v === '') return '(vazio)';
-  if (o.kind === 'bool') return v === 'true' ? 'Ligado' : 'Desligado';
+  if (o.kind === 'bool') return v === 'true' ? t('Ligado') : t('Desligado');
   if (o.kind === 'enum') { const l = o.options.find(e => e.v === String(v))?.l; return l ? tr(l) : v; }
   if (o.secret) return '••••••';
   return String(v);
@@ -560,7 +591,7 @@ async function pageSettings(v, file) {
   const catsEl = h('nav', { class: 'cats' });
   const content = h('div');
   const savebar = h('div', { class: 'savebar', hidden: true });
-  const search = h('input', { type: 'search', placeholder: `Buscar entre ${opts.length} opções (nome, descrição ou chave)…` });
+  const search = h('input', { type: 'search', placeholder: t('Buscar entre {0} opções (nome, descrição ou chave)…', opts.length) });
   search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); drawCats(); drawContent(); search.focus(); });
   const modChk = h('input', { type: 'checkbox', onchange: e => { onlyMod = e.target.checked; drawContent(); } });
 
@@ -572,7 +603,7 @@ async function pageSettings(v, file) {
       const list = opts.filter(o => inCat(o, c.id));
       const dirty = list.some(o => o.id in changes);
       return h('button', { class: c.id === cat && !query ? 'active' : '', onclick: () => { cat = c.id; sessionStorage.setItem('pz-cat-' + file, cat); query = ''; search.value = ''; drawCats(); drawContent(); window.scrollTo({ top: 0 }); } },
-        h('span', { class: 'ic' }, c.icon), h('span', { class: 'nm' }, c.name), dirty ? h('span', { class: 'chg', title: 'Alterações não salvas' }) : h('span', { class: 'ct' }, list.length));
+        h('span', { class: 'ic' }, c.icon), h('span', { class: 'nm' }, t(c.name)), dirty ? h('span', { class: 'chg', title: t('Alterações não salvas') }) : h('span', { class: 'ct' }, list.length));
     }));
   }
 
@@ -585,14 +616,14 @@ async function pageSettings(v, file) {
 
   function control(o, row) {
     const val = cur(o);
-    if (o.locked) return h('div', { class: 'row nowrap' }, h('input', { type: 'text', value: o.secret ? '••••••••' : val, disabled: true, style: { width: '160px' } }), h('span', { title: 'Gerenciado automaticamente pelo container (docker). Alterar aqui quebraria a conexão.' }, '🔒'));
+    if (o.locked) return h('div', { class: 'row nowrap' }, h('input', { type: 'text', value: o.secret ? '••••••••' : val, disabled: true, style: { width: '160px' } }), h('span', { title: t('Gerenciado automaticamente pelo container (docker). Alterar aqui quebraria a conexão.') }, '🔒'));
     switch (o.kind) {
       case 'bool': {
         const cb = h('input', { type: 'checkbox', checked: val === 'true', onchange: e => setVal(o, e.target.checked ? 'true' : 'false', row) });
-        return h('div', { class: 'row nowrap' }, h('small', { class: 'mut' }, val === 'true' ? 'Ligado' : 'Desligado'), h('label', { class: 'switch' }, cb, h('span')));
+        return h('div', { class: 'row nowrap' }, h('small', { class: 'mut' }, val === 'true' ? t('Ligado') : t('Desligado')), h('label', { class: 'switch' }, cb, h('span')));
       }
       case 'enum':
-        return h('select', { onchange: e => setVal(o, e.target.value, row) }, o.options.map(e => h('option', { value: e.v, selected: e.v === String(val), title: e.l }, tr(e.l) + (o.default === e.v ? '  (padrão)' : ''))));
+        return h('select', { onchange: e => setVal(o, e.target.value, row) }, o.options.map(e => h('option', { value: e.v, selected: e.v === String(val), title: e.l }, tr(e.l) + (o.default === e.v ? t('  (padrão)') : ''))));
       case 'int': case 'float': {
         const step = o.kind === 'int' ? 1 : (o.max != null && o.min != null && o.max - o.min <= 2 ? 0.01 : 0.1);
         const num = h('input', { type: 'number', value: val, step, min: o.min ?? '', max: o.max ?? '' });
@@ -606,34 +637,34 @@ async function pageSettings(v, file) {
       }
       case 'list': {
         const items = String(val).split(';').map(s => s.trim()).filter(Boolean);
-        const inp = h('input', { placeholder: items.length ? 'Adicionar…' : 'Digite e tecle Enter' });
+        const inp = h('input', { placeholder: items.length ? t('Adicionar…') : t('Digite e tecle Enter') });
         const commit = list => setVal(o, list.join(';'), row);
         inp.addEventListener('keydown', e => {
           if ((e.key === 'Enter' || e.key === ',' || e.key === ';') && inp.value.trim()) { e.preventDefault(); commit([...items, ...inp.value.split(/[;,]/).map(s => s.trim()).filter(Boolean)]); }
           else if (e.key === 'Backspace' && !inp.value && items.length) commit(items.slice(0, -1));
         });
-        return h('div', { class: 'chips', onclick: () => inp.focus() }, items.map((it, i) => h('span', { class: 'chip' }, it, h('button', { title: 'Remover', onclick: () => commit(items.filter((_, j) => j !== i)) }, '×'))), inp);
+        return h('div', { class: 'chips', onclick: () => inp.focus() }, items.map((it, i) => h('span', { class: 'chip' }, it, h('button', { title: t('Remover'), onclick: () => commit(items.filter((_, j) => j !== i)) }, '×'))), inp);
       }
       default: {
         const inp = h('input', { type: o.secret ? 'password' : 'text', value: val, autocomplete: 'off' });
         inp.addEventListener('change', () => setVal(o, inp.value, row));
         if (!o.secret) return inp;
-        return h('div', { class: 'pw' }, inp, h('button', { class: 'btn btn-sm', type: 'button', onclick: e => { inp.type = inp.type === 'password' ? 'text' : 'password'; e.target.textContent = inp.type === 'password' ? 'Mostrar' : 'Ocultar'; } }, 'Mostrar'));
+        return h('div', { class: 'pw' }, inp, h('button', { class: 'btn btn-sm', type: 'button', onclick: e => { inp.type = inp.type === 'password' ? 'text' : 'password'; e.target.textContent = inp.type === 'password' ? t('Mostrar') : t('Ocultar'); } }, t('Mostrar')));
       }
     }
   }
 
   function field(o) {
     const row = h('div', { class: 'f' + (o.id in changes ? ' changed' : ''), 'data-id': o.id });
-    const title = o.label_pt || o.label;
+    const title = oname(o);
     const badges = [];
-    if (o.id in changes) badges.push(h('span', { class: 'badge badge-warn' }, 'não salvo'));
-    else if (isMod(o)) badges.push(h('span', { class: 'badge badge-info', title: 'Diferente do padrão do jogo: ' + fmtVal(o, o.default) }, 'alterado'));
-    if (o.locked) badges.push(h('span', { class: 'badge' }, 'automático'));
+    if (o.id in changes) badges.push(h('span', { class: 'badge badge-warn' }, t('não salvo')));
+    else if (isMod(o)) badges.push(h('span', { class: 'badge badge-info', title: t('Diferente do padrão do jogo: ') + fmtVal(o, o.default) }, 'alterado'));
+    if (o.locked) badges.push(h('span', { class: 'badge' }, t('automático')));
     const aux = [];
-    if (o.id in changes) aux.push(h('button', { class: 'btn btn-xs btn-ghost', onclick: () => setVal(o, o.value, row) }, '↶ Desfazer'));
-    if (!o.locked && o.default != null && !sameVal(o, cur(o), o.default)) aux.push(h('button', { class: 'btn btn-xs btn-ghost', title: 'Voltar ao padrão do jogo', onclick: () => setVal(o, o.default, row) }, `Padrão: ${fmtVal(o, o.default)}`));
-    const range = isNumKind(o.kind) && (o.min != null || o.max != null) ? `${o.min ?? '−∞'} a ${o.max ?? '∞'}` : '';
+    if (o.id in changes) aux.push(h('button', { class: 'btn btn-xs btn-ghost', onclick: () => setVal(o, o.value, row) }, t('↶ Desfazer')));
+    if (!o.locked && o.default != null && !sameVal(o, cur(o), o.default)) aux.push(h('button', { class: 'btn btn-xs btn-ghost', title: t('Voltar ao padrão do jogo'), onclick: () => setVal(o, o.default, row) }, t('Padrão: {0}', fmtVal(o, o.default))));
+    const range = isNumKind(o.kind) && (o.min != null || o.max != null) ? t('{0} a {1}', o.min ?? '−∞', o.max ?? '∞') : '';
     row.append(
       h('div', {},
         h('div', { class: 'f-name' }, h('b', {}, title), badges),
@@ -646,7 +677,7 @@ async function pageSettings(v, file) {
   function drawContent() {
     let list, groups;
     if (query) {
-      list = opts.filter(o => (o.label_pt || '').toLowerCase().includes(query) || o.label.toLowerCase().includes(query) || o.id.toLowerCase().includes(query) || o.desc.toLowerCase().includes(query));
+      list = opts.filter(o => oname(o).toLowerCase().includes(query) || (o.label_pt || '').toLowerCase().includes(query) || o.label.toLowerCase().includes(query) || o.id.toLowerCase().includes(query) || o.desc.toLowerCase().includes(query));
     } else list = opts.filter(o => inCat(o, cat));
     if (onlyMod) list = list.filter(o => isMod(o) || o.id in changes);
     if (query) {
@@ -657,32 +688,32 @@ async function pageSettings(v, file) {
       groups = [[c, list]];
     }
     content.replaceChildren(
-      h('div', { class: 'toolbar' }, h('div', { class: 'search' }, search), h('label', { class: 'chk' }, modChk, 'Só o que difere do padrão')),
-      file === 'sandbox' && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, 'As regras do mundo passam a valer após reiniciar o servidor. Algumas (quantidade de zumbis, loot) só afetam áreas ainda não exploradas.')),
-      file === 'ini' && cat === 'principais' && !query && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, 'A maioria das opções do servidor pode ser aplicada na hora com “Recarregar opções”; outras exigem reiniciar.')),
+      h('div', { class: 'toolbar' }, h('div', { class: 'search' }, search), h('label', { class: 'chk' }, modChk, t('Só o que difere do padrão'))),
+      file === 'sandbox' && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, t('As regras do mundo passam a valer após reiniciar o servidor. Algumas (quantidade de zumbis, loot) só afetam áreas ainda não exploradas.'))),
+      file === 'ini' && cat === 'principais' && !query && h('div', { class: 'alert alert-info', style: { marginBottom: '14px' } }, 'ℹ', h('span', {}, t('A maioria das opções do servidor pode ser aplicada na hora com “Recarregar opções”; outras exigem reiniciar.'))),
       list.length ? groups.map(([c, l]) => [
-        (query || groups.length > 1) && h('div', { class: 'group-title' }, h('h3', { style: { margin: 0 } }, c.icon + ' ' + c.name), h('span', { class: 'badge' }, l.length)),
+        (query || groups.length > 1) && h('div', { class: 'group-title' }, h('h3', { style: { margin: 0 } }, c.icon + ' ' + t(c.name)), h('span', { class: 'badge' }, l.length)),
         h('div', { class: 'fields' }, l.map(field)),
-      ]) : h('div', { class: 'card empty' }, query ? `Nada encontrado para “${query}”.` : 'Nenhuma opção aqui difere do padrão.'));
+      ]) : h('div', { class: 'card empty' }, query ? t('Nada encontrado para “{0}”.', query) : t('Nenhuma opção aqui difere do padrão.')));
   }
 
   function drawSavebar() {
     const n = Object.keys(changes).length;
     savebar.hidden = n === 0;
-    savebar.replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'grow' }, h('b', {}, n), ` alteraç${n === 1 ? 'ão' : 'ões'} não salva${n === 1 ? '' : 's'}`),
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: review }, 'Revisar'),
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { for (const k in changes) delete changes[k]; drawSavebar(); drawCats(); drawContent(); } }, 'Descartar'),
-      h('button', { class: 'btn btn-sm btn-primary', onclick: save }, 'Salvar'));
+    savebar.replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'grow' }, h('b', {}, n), ' ' + (n === 1 ? t('alteração não salva') : t('alterações não salvas'))),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: review }, t('Revisar')),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { for (const k in changes) delete changes[k]; drawSavebar(); drawCats(); drawContent(); } }, t('Descartar')),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: save }, t('Salvar')));
   }
 
   function diffTable() {
     return h('table', { class: 'diff' }, h('tbody', {}, Object.entries(changes).map(([id, val]) => {
       const o = byId[id];
-      return h('tr', {}, h('td', {}, h('div', {}, o.label_pt || o.label), h('div', { class: 'f-key' }, id)), h('td', { class: 'old' }, fmtVal(o, o.value)), h('td', {}, '→'), h('td', { class: 'new' }, fmtVal(o, val)));
+      return h('tr', {}, h('td', {}, h('div', {}, oname(o)), h('div', { class: 'f-key' }, id)), h('td', { class: 'old' }, fmtVal(o, o.value)), h('td', {}, '→'), h('td', { class: 'new' }, fmtVal(o, val)));
     })));
   }
   async function review() {
-    const r = await modal({ title: 'Revisar alterações', body: diffTable(), wide: true, actions: [{ label: 'Voltar', value: false }, { label: 'Salvar', value: true, cls: 'btn-primary' }] });
+    const r = await modal({ title: t('Revisar alterações'), body: diffTable(), wide: true, actions: [{ label: t('Voltar'), value: false }, { label: t('Salvar'), value: true, cls: 'btn-primary' }] });
     if (r) save();
   }
   async function save() {
@@ -692,21 +723,21 @@ async function pageSettings(v, file) {
       for (const k in changes) delete changes[k];
       mtime = r.mtime;
       drawSavebar(); drawCats(); drawContent();
-      toast(r.msg + ' Backup criado automaticamente.');
+      toast(r.msg + t(' Backup criado automaticamente.'));
       await pollStatus();
       if (ST?.status.state === 'online') applyPrompt();
     } catch (e) {
       toast(e.message, 'bad', 9000);
-      if (e.status === 409 && await confirmBox('Arquivo alterado', 'O arquivo mudou desde que você abriu a página. Recarregar agora? (suas alterações não salvas serão perdidas)', 'Recarregar')) { for (const k in changes) delete changes[k]; route(); }
+      if (e.status === 409 && await confirmBox(t('Arquivo alterado'), t('O arquivo mudou desde que você abriu a página. Recarregar agora? (suas alterações não salvas serão perdidas)'), t('Recarregar'))) { for (const k in changes) delete changes[k]; route(); }
     }
   }
   async function applyPrompt() {
-    const actions = [{ label: 'Depois', value: null }];
-    if (file === 'ini') actions.push({ label: 'Recarregar opções agora', value: 'reload' });
-    actions.push({ label: 'Reiniciar servidor…', value: 'restart', cls: 'btn-primary' });
-    const a = await modal({ title: 'Aplicar alterações?', body: file === 'ini'
-      ? 'Muitas opções do servidor valem na hora com “Recarregar opções” (sem derrubar ninguém). Outras, como portas, mods e mapas, precisam de reinício.'
-      : 'As regras do mundo só passam a valer depois de reiniciar o servidor.', actions });
+    const actions = [{ label: t('Depois'), value: null }];
+    if (file === 'ini') actions.push({ label: t('Recarregar opções agora'), value: 'reload' });
+    actions.push({ label: t('Reiniciar servidor…'), value: 'restart', cls: 'btn-primary' });
+    const a = await modal({ title: t('Aplicar alterações?'), body: file === 'ini'
+      ? t('Muitas opções do servidor valem na hora com “Recarregar opções” (sem derrubar ninguém). Outras, como portas, mods e mapas, precisam de reinício.')
+      : t('As regras do mundo só passam a valer depois de reiniciar o servidor.'), actions });
     if (a === 'reload') run(() => api('/server/reload', { method: 'POST' }));
     if (a === 'restart') restartFlow();
   }
@@ -718,10 +749,10 @@ async function pageSettings(v, file) {
 // ============================================================ Nascimento
 
 const TOWN_INFO = {
-  'Muldraugh, KY': 'Cidade média, muitos zumbis. Clássica.',
-  'West Point, KY': 'Cidade grande e perigosa, muito loot.',
-  'Rosewood, KY': 'Pequena e tranquila. Ótima para iniciantes.',
-  'Riverside, KY': 'Tranquila, à beira do rio. Boa para iniciantes.',
+  'Muldraugh, KY': t('Cidade média, muitos zumbis. Clássica.'),
+  'West Point, KY': t('Cidade grande e perigosa, muito loot.'),
+  'Rosewood, KY': t('Pequena e tranquila. Ótima para iniciantes.'),
+  'Riverside, KY': t('Tranquila, à beira do rio. Boa para iniciantes.'),
 };
 async function pageSpawn(v) {
   const { regions } = await api('/spawn');
@@ -729,23 +760,23 @@ async function pageSpawn(v) {
   const orig = { ...state };
   leaveGuard = () => regions.some(r => state[r.name] !== orig[r.name]);
   const grid = h('div', { class: 'spawn' });
-  const saveBtn = h('button', { class: 'btn btn-primary', onclick: save, disabled: true }, 'Salvar');
+  const saveBtn = h('button', { class: 'btn btn-primary', onclick: save, disabled: true }, t('Salvar'));
   const draw = () => {
     grid.replaceChildren(...regions.map(r => {
       const cb = h('input', { type: 'checkbox', checked: state[r.name], onchange: e => { state[r.name] = e.target.checked; draw(); } });
       return h('label', { class: state[r.name] ? 'on' : '' }, h('span', { class: 'switch' }, cb, h('span')),
-        h('div', {}, h('b', {}, r.name.replace(', KY', '')), h('small', { class: 'mut' }, r.custom ? 'Ponto personalizado (arquivo spawnpoints)' : TOWN_INFO[r.name] || '')));
+        h('div', {}, h('b', {}, r.name.replace(', KY', '')), h('small', { class: 'mut' }, r.custom ? t('Ponto personalizado (arquivo spawnpoints)') : TOWN_INFO[r.name] || '')));
     }));
     saveBtn.disabled = !leaveGuard();
   };
   async function save() {
     const enabled = regions.filter(r => state[r.name]).map(r => r.name);
     const r = await run(() => api('/spawn', { method: 'POST', body: { enabled } }));
-    if (r) { Object.assign(orig, state); draw(); if (ST?.status.state === 'online') { if (await confirmBox('Aplicar', 'As cidades de nascimento valem após reiniciar o servidor. Reiniciar agora?', 'Reiniciar…')) restartFlow(); } }
+    if (r) { Object.assign(orig, state); draw(); if (ST?.status.state === 'online') { if (await confirmBox(t('Aplicar'), t('As cidades de nascimento valem após reiniciar o servidor. Reiniciar agora?'), t('Reiniciar…'))) restartFlow(); } }
   }
   v.replaceChildren(h('div', { class: 'stack', style: { gap: '16px' } },
-    h('div', { class: 'alert alert-info' }, 'ℹ', h('span', {}, 'Escolha em quais cidades os jogadores podem nascer. Se só uma estiver marcada, todos começam juntos nela.')),
-    grid, h('div', { class: 'row' }, saveBtn, h('a', { href: '#/servidor', class: 'btn btn-ghost' }, 'Ponto fixo por coordenadas (SpawnPoint) →'))));
+    h('div', { class: 'alert alert-info' }, 'ℹ', h('span', {}, t('Escolha em quais cidades os jogadores podem nascer. Se só uma estiver marcada, todos começam juntos nela.'))),
+    grid, h('div', { class: 'row' }, saveBtn, h('a', { href: '#/servidor', class: 'btn btn-ghost' }, t('Ponto fixo por coordenadas (SpawnPoint) →')))));
   draw();
 }
 
@@ -757,10 +788,10 @@ async function pageSchedule(v) {
   const list = h('div', { class: 'stack' });
   const nextEl = h('b');
   const timeIn = h('input', { type: 'time', value: '05:00' });
-  const warnSel = h('select', { onchange: e => warn = +e.target.value }, [0, 1, 5, 10, 15].map(m => h('option', { value: m, selected: m === warn }, m ? `${m} minuto(s) antes` : 'Sem aviso')));
+  const warnSel = h('select', { onchange: e => warn = +e.target.value }, [0, 1, 5, 10, 15].map(m => h('option', { value: m, selected: m === warn }, m ? t('{0} minuto(s) antes', m) : t('Sem aviso'))));
   const draw = () => {
-    list.replaceChildren(...(times.length ? times.map((t, i) => h('div', { class: 'player-chip' }, h('span', { style: { fontSize: '18px' } }, '🕒'), h('b', { class: 'grow' }, `Todo dia às ${t}`),
-      h('button', { class: 'btn btn-xs btn-danger', onclick: () => { times.splice(i, 1); draw(); } }, 'Remover'))) : [h('div', { class: 'empty' }, 'Nenhum reinício automático configurado.')]));
+    list.replaceChildren(...(times.length ? times.map((tm, i) => h('div', { class: 'player-chip' }, h('span', { style: { fontSize: '18px' } }, '🕒'), h('b', { class: 'grow' }, t('Todo dia às {0}', tm)),
+      h('button', { class: 'btn btn-xs btn-danger', onclick: () => { times.splice(i, 1); draw(); } }, t('Remover')))) : [h('div', { class: 'empty' }, t('Nenhum reinício automático configurado.'))]));
   };
   const save = async () => {
     const r = await run(() => api('/schedule', { method: 'POST', body: { times, warn_minutes: warn } }));
@@ -768,14 +799,14 @@ async function pageSchedule(v) {
   };
   nextEl.textContent = data.next ? fmtDate(data.next) : '—';
   v.replaceChildren(h('div', { class: 'grid g2' },
-    h('div', { class: 'card' }, h('h2', {}, 'Reinício automático diário'),
-      h('p', { class: 'mut', style: { marginTop: 0 } }, `Reinicia o servidor nos horários abaixo (fuso ${data.tz}). Mantém o servidor leve e aplica atualizações do jogo. Se o servidor estiver parado, nada acontece.`),
+    h('div', { class: 'card' }, h('h2', {}, t('Reinício automático diário')),
+      h('p', { class: 'mut', style: { marginTop: 0 } }, t('Reinicia o servidor nos horários abaixo (fuso {0}). Mantém o servidor leve e aplica atualizações do jogo. Se o servidor estiver parado, nada acontece.', data.tz)),
       list,
-      h('div', { class: 'row', style: { marginTop: '12px' } }, timeIn, h('button', { class: 'btn', onclick: () => { if (timeIn.value && !times.includes(timeIn.value)) { times.push(timeIn.value); times.sort(); draw(); } } }, '+ Adicionar horário')),
-      h('div', { class: 'row', style: { marginTop: '16px' } }, h('span', { class: 'mut' }, 'Avisar os jogadores:'), warnSel),
-      h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn btn-primary', onclick: save }, 'Salvar agendamento'))),
-    h('div', { class: 'card' }, h('h2', {}, 'Próxima execução'), h('div', { style: { fontSize: '20px' } }, nextEl),
-      h('p', { class: 'mut' }, 'Os jogadores recebem avisos no chat (no tempo escolhido e de novo 1 minuto antes). O mundo é salvo antes de desligar.'))));
+      h('div', { class: 'row', style: { marginTop: '12px' } }, timeIn, h('button', { class: 'btn', onclick: () => { if (timeIn.value && !times.includes(timeIn.value)) { times.push(timeIn.value); times.sort(); draw(); } } }, t('+ Adicionar horário'))),
+      h('div', { class: 'row', style: { marginTop: '16px' } }, h('span', { class: 'mut' }, t('Avisar os jogadores:')), warnSel),
+      h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn btn-primary', onclick: save }, t('Salvar agendamento')))),
+    h('div', { class: 'card' }, h('h2', {}, t('Próxima execução')), h('div', { style: { fontSize: '20px' } }, nextEl),
+      h('p', { class: 'mut' }, t('Os jogadores recebem avisos no chat (no tempo escolhido e de novo 1 minuto antes). O mundo é salvo antes de desligar.')))));
   draw();
 }
 
@@ -794,66 +825,66 @@ async function pageBackups(v) {
   const busyOp = async (label, fn) => {
     worldCard.querySelectorAll('button').forEach(b => b.disabled = true);
     listCard.querySelectorAll('button').forEach(b => b.disabled = true);
-    const t = toast(label + ' Isso pode levar alguns segundos.', 'info', 60000);
+    const tt = toast(label + ' ' + t('Isso pode levar alguns segundos.'), 'info', 60000);
     const r = await run(fn);
-    t?.remove?.();
+    tt?.remove?.();
     await load();
     return r;
   };
-  const parts = s => [s.world && ['🌎', 'Mundo'], s.db && ['👤', 'Contas'], s.config && ['⚙', 'Config.']].filter(Boolean)
+  const parts = s => [s.world && ['🌎', t('Mundo')], s.db && ['👤', t('Contas')], s.config && ['⚙', 'Config.']].filter(Boolean)
     .map(([i, l]) => h('span', { class: 'badge' }, i + ' ' + l));
 
   const restore = async s => {
     const opts = [
-      ['world', s.world, true, 'Mundo', 'Mapa, construções, itens, zumbis, veículos e os personagens dos jogadores (posição, inventário, habilidades).'],
-      ['db', s.db, true, 'Contas', 'Usuários, senhas e níveis de acesso (admin, moderador…) e banimentos.'],
-      ['config', s.config, false, 'Configuração', 'Opções do servidor e regras do mundo como estavam na época do backup.'],
+      ['world', s.world, true, t('Mundo'), t('Mapa, construções, itens, zumbis, veículos e os personagens dos jogadores (posição, inventário, habilidades).')],
+      ['db', s.db, true, t('Contas'), t('Usuários, senhas e níveis de acesso (admin, moderador…) e banimentos.')],
+      ['config', s.config, false, t('Configuração'), t('Opções do servidor e regras do mundo como estavam na época do backup.')],
     ];
     const boxes = {};
     const body = h('div', { class: 'stack' },
-      h('div', {}, 'Backup de ', h('b', {}, fmtDate(s.mtime)), ` (${rel(s.mtime)}) · ${s.label}`),
-      h('div', { class: 'mut', style: { fontSize: '13px' } }, 'O que restaurar:'),
+      h('div', {}, t('Backup de '), h('b', {}, fmtDate(s.mtime)), ` (${rel(s.mtime)}) · ${tS(s.label)}`),
+      h('div', { class: 'mut', style: { fontSize: '13px' } }, t('O que restaurar:')),
       opts.map(([k, avail, def, title, desc]) => {
         const cb = h('input', { type: 'checkbox', checked: avail && def, disabled: !avail });
         boxes[k] = cb;
         return h('label', { class: 'restore-opt' + (avail ? '' : ' off') }, h('span', { class: 'switch' }, cb, h('span')),
-          h('div', {}, h('b', {}, title, avail ? '' : ' (não incluído neste backup)'), h('div', { class: 'mut' }, desc)));
+          h('div', {}, h('b', {}, title, avail ? '' : t(' (não incluído neste backup)')), h('div', { class: 'mut' }, desc)));
       }),
-      h('div', { class: 'alert alert-info' }, '🛟 Antes de restaurar, o painel guarda uma cópia completa do estado atual. Se mudar de ideia, é só restaurar essa cópia.'));
-    const ok = await modal({ title: 'Restaurar backup', body, actions: [{ label: 'Cancelar', value: null }, { label: 'Restaurar', cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(boxes).map(([k, b]) => [k, b.checked])) }] });
+      h('div', { class: 'alert alert-info' }, t('🛟 Antes de restaurar, o painel guarda uma cópia completa do estado atual. Se mudar de ideia, é só restaurar essa cópia.')));
+    const ok = await modal({ title: t('Restaurar backup'), body, actions: [{ label: t('Cancelar'), value: null }, { label: t('Restaurar'), cls: 'btn-primary', value: () => Object.fromEntries(Object.entries(boxes).map(([k, b]) => [k, b.checked])) }] });
     if (!ok) return;
     if (!ok.world && !ok.db && !ok.config) return toast('Nada selecionado.', 'bad');
-    const r = await busyOp('Restaurando…', () => api('/world/restore', { method: 'POST', body: { id: s.id, ...ok } }));
+    const r = await busyOp(t('Restaurando…'), () => api('/world/restore', { method: 'POST', body: { id: s.id, ...ok } }));
     if (r) {
-      const go = await confirmBox('Backup restaurado', h('div', { class: 'stack' }, h('div', {}, r.msg), h('div', {}, 'Iniciar o servidor agora?')), 'Iniciar servidor');
+      const go = await confirmBox(t('Backup restaurado'), h('div', { class: 'stack' }, h('div', {}, r.msg), h('div', {}, t('Iniciar o servidor agora?'))), t('Iniciar servidor'));
       if (go) startServer();
     }
   };
-  const snapshot = () => busyOp('Copiando o mundo…', () => api('/world/snapshot', { method: 'POST', body: {} }));
+  const snapshot = () => busyOp(t('Copiando o mundo…'), () => api('/world/snapshot', { method: 'POST', body: {} }));
   const newWorld = async () => {
-    const inp = h('input', { placeholder: 'NOVO', autocomplete: 'off' });
-    const ok = await modal({ title: 'Começar um mundo novo', body: h('div', { class: 'stack' },
-      h('div', {}, 'O mundo atual (mapa, construções e personagens) é ', h('b', {}, 'arquivado'), ' e o servidor cria um mundo do zero na próxima vez que iniciar. As contas dos jogadores e as configurações continuam.'),
-      h('div', { class: 'mut' }, 'O mundo arquivado aparece na lista abaixo e pode ser restaurado depois.'),
-      h('label', {}, 'Digite NOVO para confirmar'), inp),
-      actions: [{ label: 'Cancelar', value: null }, { label: 'Arquivar e começar do zero', cls: 'btn-danger', value: () => inp.value.trim().toUpperCase() === 'NOVO' }] });
+    const inp = h('input', { placeholder: t('NOVO'), autocomplete: 'off' });
+    const ok = await modal({ title: t('Começar um mundo novo'), body: h('div', { class: 'stack' },
+      h('div', {}, t('O mundo atual (mapa, construções e personagens) é '), h('b', {}, 'arquivado'), t(' e o servidor cria um mundo do zero na próxima vez que iniciar. As contas dos jogadores e as configurações continuam.')),
+      h('div', { class: 'mut' }, t('O mundo arquivado aparece na lista abaixo e pode ser restaurado depois.')),
+      h('label', {}, t('Digite NOVO para confirmar')), inp),
+      actions: [{ label: t('Cancelar'), value: null }, { label: t('Arquivar e começar do zero'), cls: 'btn-danger', value: () => inp.value.trim().toUpperCase() === t('NOVO') }] });
     if (ok === null) return;
     if (!ok) return toast('Confirmação incorreta. Nada foi feito.', 'bad');
-    const r = await busyOp('Arquivando…', () => api('/world/new', { method: 'POST', body: {} }));
-    if (r && await confirmBox('Mundo arquivado', r.msg + ' Iniciar o servidor agora?', 'Iniciar servidor')) startServer();
+    const r = await busyOp(t('Arquivando…'), () => api('/world/new', { method: 'POST', body: {} }));
+    if (r && await confirmBox(t('Mundo arquivado'), r.msg + t(' Iniciar o servidor agora?'), t('Iniciar servidor'))) startServer();
   };
   const del = async s => {
-    if (!await confirmBox('Apagar cópia', h('div', {}, 'Apagar definitivamente ', h('code', {}, s.note), ` (${fmtBytes(s.size)})? Não dá para desfazer.`), 'Apagar', true)) return;
-    busyOp('Apagando…', () => api('/world/delete', { method: 'POST', body: { id: s.id } }));
+    if (!await confirmBox(t('Apagar cópia'), h('div', {}, t('Apagar definitivamente '), h('code', {}, s.note), ' (' + fmtBytes(s.size) + ')? ' + t('Não dá para desfazer.')), t('Apagar'), true)) return;
+    busyOp(t('Apagando…'), () => api('/world/delete', { method: 'POST', body: { id: s.id } }));
   };
 
   const viewCfg = async name => {
     const r = await api('/backups/config/' + encodeURIComponent(name));
-    const a = await modal({ title: name, wide: true, body: h('pre', {}, r.content), actions: [{ label: 'Fechar', value: null }, { label: 'Restaurar esta versão', value: 'restore', cls: 'btn-primary' }] });
+    const a = await modal({ title: name, wide: true, body: h('pre', {}, r.content), actions: [{ label: t('Fechar'), value: null }, { label: t('Restaurar esta versão'), value: 'restore', cls: 'btn-primary' }] });
     if (a === 'restore') restoreCfg(name);
   };
   const restoreCfg = async name => {
-    if (!await confirmBox('Restaurar configuração', `Substituir o arquivo atual pelo backup “${name}”? A versão atual também será guardada como backup.`, 'Restaurar')) return;
+    if (!await confirmBox(t('Restaurar configuração'), t('Substituir o arquivo atual pelo backup “{0}”? A versão atual também será guardada como backup.', name), t('Restaurar'))) return;
     if (await run(() => api('/backups/config/' + encodeURIComponent(name) + '/restore', { method: 'POST' }))) load();
   };
   const table = (rows, cols, empty, cls = '') => rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: cls }, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c[0])))), h('tbody', {}, rows.map(r => h('tr', {}, cols.map(c => h('td', {}, c[1](r)))))))) : h('div', { class: 'empty' }, empty);
@@ -861,36 +892,36 @@ async function pageBackups(v) {
   const draw = () => {
     const idle = W.idle, cur = W.current, online = ST?.status.state === 'online' || ST?.status.state === 'starting';
     worldCard.replaceChildren(
-      h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, 'Mundo atual'),
-        h('button', { class: 'btn btn-sm', disabled: !idle || !cur.exists, onclick: snapshot, title: 'Guarda uma cópia completa (mundo, contas e configuração) em old-worlds' }, '📸 Fazer cópia agora'),
-        h('button', { class: 'btn btn-sm btn-danger', disabled: !idle || !cur.exists, onclick: newWorld }, '🌱 Começar mundo novo')),
+      h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, t('Mundo atual')),
+        h('button', { class: 'btn btn-sm', disabled: !idle || !cur.exists, onclick: snapshot, title: t('Guarda uma cópia completa (mundo, contas e configuração) em old-worlds') }, t('📸 Fazer cópia agora')),
+        h('button', { class: 'btn btn-sm btn-danger', disabled: !idle || !cur.exists, onclick: newWorld }, t('🌱 Começar mundo novo'))),
       h('div', { class: 'stats', style: { marginTop: '12px' } },
-        h('div', { class: 'stat' }, h('small', {}, 'Último salvamento'), h('b', {}, cur.exists ? rel(cur.mtime) : 'Nenhum mundo ainda')),
-        h('div', { class: 'stat' }, h('small', {}, 'Tamanho'), h('b', {}, cur.exists ? fmtBytes(cur.size) : '—')),
-        h('div', { class: 'stat' }, h('small', {}, 'Pasta'), h('b', { style: { fontSize: '13px' } }, h('code', {}, cur.path)))),
-      W.busy ? h('div', { class: 'alert alert-info', style: { marginTop: '12px' } }, h('span', { class: 'spinner' }), W.busy) :
-      idle ? h('div', { class: 'alert alert-ok', style: { marginTop: '12px' } }, '✔ Servidor parado: pode restaurar backups ou trocar o mundo.') :
+        h('div', { class: 'stat' }, h('small', {}, t('Último salvamento')), h('b', {}, cur.exists ? rel(cur.mtime) : t('Nenhum mundo ainda'))),
+        h('div', { class: 'stat' }, h('small', {}, t('Tamanho')), h('b', {}, cur.exists ? fmtBytes(cur.size) : '—')),
+        h('div', { class: 'stat' }, h('small', {}, t('Pasta')), h('b', { style: { fontSize: '13px' } }, h('code', {}, cur.path)))),
+      W.busy ? h('div', { class: 'alert alert-info', style: { marginTop: '12px' } }, h('span', { class: 'spinner' }), tS(W.busy)) :
+      idle ? h('div', { class: 'alert alert-ok', style: { marginTop: '12px' } }, t('✔ Servidor parado: pode restaurar backups ou trocar o mundo.')) :
         h('div', { class: 'alert alert-warn', style: { marginTop: '12px' } },
-          h('span', { class: 'grow' }, online ? 'Para restaurar ou trocar o mundo, pare o servidor primeiro. Assim nada é perdido nem corrompido.' : 'Aguardando o servidor ficar totalmente parado…'),
-          online && h('button', { class: 'btn btn-sm', onclick: stopFlow }, '⏹ Parar servidor')));
+          h('span', { class: 'grow' }, online ? t('Para restaurar ou trocar o mundo, pare o servidor primeiro. Assim nada é perdido nem corrompido.') : t('Aguardando o servidor ficar totalmente parado…')),
+          online && h('button', { class: 'btn btn-sm', onclick: stopFlow }, t('⏹ Parar servidor'))));
     const src = W.sources || [];
     listCard.replaceChildren(
-      h('h2', {}, 'Backups do mundo'),
-      h('p', { class: 'mut', style: { marginTop: 0 } }, 'O jogo cria um backup automático a cada inicialização (guarda os últimos 5) e ao mudar de versão. Cópias manuais, mundos arquivados e cópias de segurança ficam guardados até você apagar.'),
+      h('h2', {}, t('Backups do mundo')),
+      h('p', { class: 'mut', style: { marginTop: 0 } }, t('O jogo cria um backup automático a cada inicialização (guarda os últimos 5) e ao mudar de versão. Cópias manuais, mundos arquivados e cópias de segurança ficam guardados até você apagar.')),
       table(src, [
-        ['Data', s => h('div', {}, h('b', {}, fmtDate(s.mtime)), h('div', { class: 'mut', style: { fontSize: '12px' } }, rel(s.mtime)))],
-        ['Tipo', s => h('div', {}, h('span', { class: 'badge ' + (s.kind === 'snapshot' ? 'badge-info' : '') }, s.label),
+        [t('Data'), s => h('div', {}, h('b', {}, fmtDate(s.mtime)), h('div', { class: 'mut', style: { fontSize: '12px' } }, rel(s.mtime)))],
+        [t('Tipo'), s => h('div', {}, h('span', { class: 'badge ' + (s.kind === 'snapshot' ? 'badge-info' : '') }, tS(s.label)),
           s.kind === 'snapshot' ? h('div', { class: 'mut', style: { fontSize: '11.5px', marginTop: '3px' } }, h('code', {}, s.note)) : null)],
-        ['Contém', s => h('div', { class: 'row', style: { gap: '4px' } }, parts(s).length ? parts(s) : h('span', { class: 'mut' }, s.note || 'vazio'))],
-        ['Tamanho', s => fmtBytes(s.size)],
+        [t('Contém'), s => h('div', { class: 'row', style: { gap: '4px' } }, parts(s).length ? parts(s) : h('span', { class: 'mut' }, s.note || 'vazio'))],
+        [t('Tamanho'), s => fmtBytes(s.size)],
         ['', s => h('div', { class: 'row nowrap', style: { justifyContent: 'flex-end' } },
-          h('button', { class: 'btn btn-xs btn-primary', disabled: !idle || !(s.world || s.db || s.config), title: idle ? '' : 'Pare o servidor primeiro', onclick: () => restore(s) }, 'Restaurar…'),
-          s.kind === 'snapshot' ? h('button', { class: 'btn btn-xs btn-ghost', title: 'Apagar', onclick: () => del(s) }, '🗑') : null)],
-      ], 'Nenhum backup ainda. O primeiro é criado quando o servidor iniciar.', 'bk'));
-    cfgCard.replaceChildren(h('h2', {}, 'Histórico de configurações'),
-      h('p', { class: 'mut', style: { marginTop: 0 } }, 'Toda vez que uma configuração é salva pelo painel, a versão anterior fica guardada aqui.'),
-      table(C.config || [], [['Arquivo', r => h('code', {}, r.name)], ['Data', r => fmtDate(r.mtime)], ['', r => h('div', { class: 'row nowrap', style: { justifyContent: 'flex-end' } },
-        h('button', { class: 'btn btn-xs', onclick: () => viewCfg(r.name) }, 'Ver'), h('button', { class: 'btn btn-xs', onclick: () => restoreCfg(r.name) }, 'Restaurar'))]], 'Nenhuma alteração feita pelo painel ainda.'));
+          h('button', { class: 'btn btn-xs btn-primary', disabled: !idle || !(s.world || s.db || s.config), title: idle ? '' : t('Pare o servidor primeiro'), onclick: () => restore(s) }, t('Restaurar…')),
+          s.kind === 'snapshot' ? h('button', { class: 'btn btn-xs btn-ghost', title: t('Apagar'), onclick: () => del(s) }, '🗑') : null)],
+      ], t('Nenhum backup ainda. O primeiro é criado quando o servidor iniciar.'), 'bk'));
+    cfgCard.replaceChildren(h('h2', {}, t('Histórico de configurações')),
+      h('p', { class: 'mut', style: { marginTop: 0 } }, t('Toda vez que uma configuração é salva pelo painel, a versão anterior fica guardada aqui.')),
+      table(C.config || [], [[t('Arquivo'), r => h('code', {}, r.name)], [t('Data'), r => fmtDate(r.mtime)], ['', r => h('div', { class: 'row nowrap', style: { justifyContent: 'flex-end' } },
+        h('button', { class: 'btn btn-xs', onclick: () => viewCfg(r.name) }, t('Ver')), h('button', { class: 'btn btn-xs', onclick: () => restoreCfg(r.name) }, t('Restaurar')))]], t('Nenhuma alteração feita pelo painel ainda.')));
   };
 
   await load();
@@ -911,14 +942,14 @@ async function pageBackups(v) {
 // ============================================================ Arquivos
 
 async function pageFiles(v) {
-  const FILES = [['ini', 'Servidor (.ini)'], ['sandbox', 'Sandbox (.lua)'], ['spawnregions', 'Regiões de nascimento'], ['spawnpoints', 'Pontos de nascimento']];
+  const FILES = [['ini', t('Servidor (.ini)')], ['sandbox', t('Sandbox (.lua)')], ['spawnregions', t('Regiões de nascimento')], ['spawnpoints', t('Pontos de nascimento')]];
   let key = 'ini', original = '';
   const ta = h('textarea', { spellcheck: false, style: { width: '100%', height: 'calc(100vh - 290px)', minHeight: '300px' } });
   const pathEl = h('code');
   const tabs = h('div', { class: 'tabs' });
   leaveGuard = () => ta.value !== original;
   const load = async k => {
-    if (leaveGuard() && !confirm('Descartar alterações neste arquivo?')) return;
+    if (leaveGuard() && !confirm(t('Descartar alterações neste arquivo?'))) return;
     key = k;
     tabs.replaceChildren(...FILES.map(([id, l]) => h('button', { class: id === key ? 'on' : '', onclick: () => load(id) }, l)));
     const r = await api('/files/' + k);
@@ -926,14 +957,14 @@ async function pageFiles(v) {
     pathEl.textContent = r.path;
   };
   const save = async () => {
-    if (!await confirmBox('Salvar arquivo', 'A edição direta não é validada: um erro de sintaxe pode impedir o servidor de iniciar. Um backup da versão atual será criado. Continuar?', 'Salvar')) return;
+    if (!await confirmBox(t('Salvar arquivo'), t('A edição direta não é validada: um erro de sintaxe pode impedir o servidor de iniciar. Um backup da versão atual será criado. Continuar?'), t('Salvar'))) return;
     const r = await run(() => api('/files/' + key, { method: 'POST', body: { content: ta.value } }));
     if (r) original = ta.value;
   };
   ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
   v.replaceChildren(
-    h('div', { class: 'alert alert-warn', style: { marginBottom: '14px' } }, '⚠', h('span', {}, 'Modo avançado. Prefira as telas “Servidor” e “Regras do mundo”, que validam cada valor.')),
-    tabs, h('div', { class: 'row', style: { marginBottom: '8px' } }, pathEl, h('span', { class: 'sp' }), h('small', { class: 'mut' }, 'Ctrl+S para salvar'), h('button', { class: 'btn btn-primary btn-sm', onclick: save }, 'Salvar')), ta);
+    h('div', { class: 'alert alert-warn', style: { marginBottom: '14px' } }, '⚠', h('span', {}, t('Modo avançado. Prefira as telas “Servidor” e “Regras do mundo”, que validam cada valor.'))),
+    tabs, h('div', { class: 'row', style: { marginBottom: '8px' } }, pathEl, h('span', { class: 'sp' }), h('small', { class: 'mut' }, t('Ctrl+S para salvar')), h('button', { class: 'btn btn-primary btn-sm', onclick: save }, t('Salvar'))), ta);
   await load('ini');
 }
 

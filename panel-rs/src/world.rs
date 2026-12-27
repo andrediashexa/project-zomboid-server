@@ -111,18 +111,18 @@ impl World {
 
     /// Resolve um id (`startup/backup_1.zip`, `version/backup_1.zip`, `snapshot/<pasta>`) num caminho.
     fn resolve(&self, id: &str) -> Result<(&'static str, PathBuf), String> {
-        let (kind, name) = id.split_once('/').ok_or("backup inválido")?;
+        let (kind, name) = id.split_once('/').ok_or(tr!("backup inválido"))?;
         if !safe_name(name) {
-            return Err("nome de backup inválido".into());
+            return Err(tr!("nome de backup inválido").into());
         }
         let (k, p) = match kind {
             "startup" if name.ends_with(".zip") => ("startup", self.p("backups/startup").join(name)),
             "version" if name.ends_with(".zip") => ("version", self.p("backups/version").join(name)),
             "snapshot" => ("snapshot", self.old_dir().join(name)),
-            _ => return Err("backup inválido".into()),
+            _ => return Err(tr!("backup inválido").into()),
         };
         if !p.exists() {
-            return Err("backup não encontrado".into());
+            return Err(tr!("backup não encontrado").into());
         }
         Ok((k, p))
     }
@@ -142,7 +142,7 @@ impl World {
 
     pub fn list(&self) -> Vec<Source> {
         let mut v = Vec::new();
-        for (kind, dir, label) in [("startup", "backups/startup", "Automático (ao iniciar)"), ("version", "backups/version", "Automático (mudança de versão)")] {
+        for (kind, dir, label) in [("startup", "backups/startup", tr!("Automático (ao iniciar)")), ("version", "backups/version", tr!("Automático (mudança de versão)"))] {
             for e in fs::read_dir(self.p(dir)).into_iter().flatten().flatten() {
                 let name = e.file_name().to_string_lossy().to_string();
                 if !name.ends_with(".zip") {
@@ -154,7 +154,7 @@ impl World {
                 };
                 let (world, db, config, note) = match self.zip_contents(&e.path()) {
                     Ok(x) => x,
-                    Err(er) => (false, false, false, format!("arquivo ilegível: {er}")),
+                    Err(er) => (false, false, false, tr!("arquivo ilegível: {0}", er)),
                 };
                 v.push(Source {
                     id: format!("{kind}/{name}"),
@@ -179,13 +179,13 @@ impl World {
             let x = path.join(EXTRA);
             let config = self.config_files().iter().any(|f| x.join("Server").join(f).exists());
             let label = if name.contains("antes-restauracao") {
-                "Cópia de segurança (antes de restaurar)"
+                tr!("Cópia de segurança (antes de restaurar)")
             } else if name.contains("arquivado") {
-                "Mundo arquivado"
+                tr!("Mundo arquivado")
             } else if name.contains("manual") {
-                "Cópia manual"
+                tr!("Cópia manual")
             } else {
-                "Mundo antigo"
+                tr!("Mundo antigo")
             };
             v.push(Source {
                 id: format!("snapshot/{name}"),
@@ -268,7 +268,7 @@ impl World {
 
     pub fn restore(&self, id: &str, parts: Parts) -> Result<String, String> {
         if !(parts.world || parts.db || parts.config) {
-            return Err("Escolha pelo menos uma parte para restaurar.".into());
+            return Err(tr!("Escolha pelo menos uma parte para restaurar.").into());
         }
         let (kind, src) = self.resolve(id)?;
         // confere antes de mexer em qualquer coisa
@@ -287,16 +287,16 @@ impl World {
             }
         };
         if parts.world && !avail.0 {
-            return Err("Este backup não contém o mundo.".into());
+            return Err(tr!("Este backup não contém o mundo.").into());
         }
         if parts.db && !avail.1 {
-            return Err("Este backup não contém as contas.".into());
+            return Err(tr!("Este backup não contém as contas.").into());
         }
         if parts.config && !avail.2 {
-            return Err("Este backup não contém a configuração.".into());
+            return Err(tr!("Este backup não contém a configuração.").into());
         }
 
-        let safety = self.snapshot("antes-restauracao", false).map_err(|e| format!("Falha ao copiar o estado atual: {e}"))?;
+        let safety = self.snapshot("antes-restauracao", false).map_err(|e| tr!("Falha ao copiar o estado atual: {0}", e))?;
 
         let do_it = || -> Result<(), String> {
             if parts.world {
@@ -308,13 +308,13 @@ impl World {
                 };
                 if let Err(e) = r {
                     let _ = fs::remove_dir_all(&tmp);
-                    return Err(format!("Falha ao extrair o mundo: {e}"));
+                    return Err(tr!("Falha ao extrair o mundo: {0}", e));
                 }
                 let wd = self.world_dir();
                 if wd.exists() {
-                    fs::remove_dir_all(&wd).map_err(|e| format!("Falha ao remover o mundo atual: {e}"))?;
+                    fs::remove_dir_all(&wd).map_err(|e| tr!("Falha ao remover o mundo atual: {0}", e))?;
                 }
-                fs::rename(&tmp, &wd).map_err(|e| format!("Falha ao colocar o mundo no lugar: {e}"))?;
+                fs::rename(&tmp, &wd).map_err(|e| tr!("Falha ao colocar o mundo no lugar: {0}", e))?;
             }
             if parts.db {
                 let dbn = format!("db/{}.db", self.name);
@@ -322,7 +322,7 @@ impl World {
                     "snapshot" => fs::read(src.join(EXTRA).join(&dbn)).map_err(|e| e.to_string())?,
                     _ => self.read_entry(&src, &dbn)?,
                 };
-                write_replace(&self.db_path(), &data).map_err(|e| format!("Falha ao gravar as contas: {e}"))?;
+                write_replace(&self.db_path(), &data).map_err(|e| tr!("Falha ao gravar as contas: {0}", e))?;
             }
             if parts.config {
                 for f in self.config_files() {
@@ -332,30 +332,30 @@ impl World {
                         _ => self.read_entry(&src, &rel).ok(),
                     };
                     if let Some(d) = data {
-                        write_replace(&self.p(&rel), &d).map_err(|e| format!("Falha ao gravar {f}: {e}"))?;
+                        write_replace(&self.p(&rel), &d).map_err(|e| tr!("Falha ao gravar {0}: {1}", f, e))?;
                     }
                 }
             }
             Ok(())
         };
         do_it().map_err(|e| match &safety {
-            Some(s) => format!("{e}. O estado anterior está salvo em old-worlds/{s}."),
+            Some(s) => tr!("{0}. O estado anterior está salvo em old-worlds/{1}.", e, s),
             None => e,
         })?;
 
         let mut what = vec![];
         if parts.world {
-            what.push("mundo");
+            what.push(tr!("mundo"));
         }
         if parts.db {
-            what.push("contas");
+            what.push(tr!("contas"));
         }
         if parts.config {
-            what.push("configuração");
+            what.push(tr!("configuração"));
         }
         Ok(match safety {
-            Some(s) => format!("Restaurado: {}. O estado anterior foi guardado como “{s}”.", what.join(", ")),
-            None => format!("Restaurado: {}.", what.join(", ")),
+            Some(s) => tr!("Restaurado: {0}. O estado anterior foi guardado como “{1}”.", what.join(", "), s),
+            None => tr!("Restaurado: {0}.", what.join(", ")),
         })
     }
 
@@ -372,7 +372,7 @@ impl World {
             if rest.is_empty() {
                 continue;
             }
-            let rel = safe_rel(rest).ok_or_else(|| format!("caminho suspeito no zip: {name}"))?;
+            let rel = safe_rel(rest).ok_or_else(|| tr!("caminho suspeito no zip: {0}", name))?;
             let out = dst.join(rel);
             if e.is_dir() {
                 fs::create_dir_all(&out).map_err(|e| e.to_string())?;
@@ -386,7 +386,7 @@ impl World {
             n += 1;
         }
         if n == 0 {
-            return Err("nenhum arquivo do mundo no backup".into());
+            return Err(tr!("nenhum arquivo do mundo no backup").into());
         }
         Ok(())
     }
@@ -394,7 +394,7 @@ impl World {
     fn read_entry(&self, zip_path: &Path, name: &str) -> Result<Vec<u8>, String> {
         let f = fs::File::open(zip_path).map_err(|e| e.to_string())?;
         let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
-        let mut e = z.by_name(name).map_err(|_| format!("{name} não está no backup"))?;
+        let mut e = z.by_name(name).map_err(|_| tr!("{0} não está no backup", name))?;
         let mut v = Vec::new();
         e.read_to_end(&mut v).map_err(|e| e.to_string())?;
         Ok(v)
@@ -405,11 +405,11 @@ impl World {
     /// Arquiva o mundo atual em `old-worlds/` (o jogo cria um mundo novo na próxima inicialização).
     pub fn new_world(&self) -> Result<String, String> {
         if !self.world_dir().exists() {
-            return Err("Não há mundo atual para arquivar; o próximo início já cria um mundo novo.".into());
+            return Err(tr!("Não há mundo atual para arquivar; o próximo início já cria um mundo novo.").into());
         }
         let s = self.snapshot("arquivado", true).map_err(|e| e.to_string())?;
-        Ok(format!(
-            "Mundo atual arquivado como “{}”. Ao iniciar, o servidor cria um mundo novo (as contas foram mantidas).",
+        Ok(tr!(
+            "Mundo atual arquivado como “{0}”. Ao iniciar, o servidor cria um mundo novo (as contas foram mantidas).",
             s.unwrap_or_default()
         ))
     }
@@ -417,10 +417,10 @@ impl World {
     pub fn delete_snapshot(&self, id: &str) -> Result<String, String> {
         let (kind, p) = self.resolve(id)?;
         if kind != "snapshot" {
-            return Err("Só é possível apagar cópias em old-worlds; os backups automáticos são rotacionados pelo jogo.".into());
+            return Err(tr!("Só é possível apagar cópias em old-worlds; os backups automáticos são rotacionados pelo jogo.").into());
         }
         fs::remove_dir_all(&p).map_err(|e| e.to_string())?;
-        Ok("Cópia apagada.".into())
+        Ok(tr!("Cópia apagada.").into())
     }
 }
 

@@ -3,25 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Entrar · Painel Project Zomboid</title>
+<title>Project Zomboid</title>
 <link rel="stylesheet" href="/static/app.css">
 <link rel="icon" href="/static/favicon.svg">
 </head>
 <body class="login-body">
 <form class="login-card" method="post" action="/login">
-  <div class="brand brand-lg"><span class="brand-mark">🧟</span><div><b>Painel do servidor</b><small>Project Zomboid</small></div></div>
+  <div class="brand brand-lg"><span class="brand-mark">🧟</span><div><b data-i18n="Painel do servidor">Painel do servidor</b><small>Project Zomboid</small></div></div>
   <div id="err" class="alert alert-bad" hidden></div>
-  <label class="field-label" for="u">Usuário</label>
+  <label class="field-label" for="u" data-i18n="Usuário">Usuário</label>
   <input id="u" name="u" autocomplete="username" required autofocus>
-  <label class="field-label" for="p">Senha</label>
+  <label class="field-label" for="p" data-i18n="Senha">Senha</label>
   <input id="p" name="p" type="password" autocomplete="current-password" required>
-  <button class="btn btn-primary btn-block">Entrar</button>
+  <button class="btn btn-primary btn-block" data-i18n="Entrar">Entrar</button>
+  <div class="login-lang"><span data-lang-picker></span></div>
 </form>
+<script src="/static/i18n.js"></script>
 <script>
 const e = new URLSearchParams(location.search).get('e');
 if (e) {
   const el = document.getElementById('err');
-  el.textContent = e === 'bloqueado' ? 'Muitas tentativas. Aguarde 10 minutos.' : 'Usuário ou senha inválidos.';
+  el.textContent = e === 'bloqueado' ? t('Muitas tentativas. Aguarde 10 minutos.') : t('Usuário ou senha inválidos.');
   el.hidden = false;
 }
 </script>

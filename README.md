@@ -8,8 +8,6 @@ A **Project Zomboid (Build 42)** dedicated server in Docker, with a lightweight 
 The panel exposes **every game option** through a UI designed for people who don't want to hand-edit `.ini` and `.lua`
 files.
 
-> The panel UI is in Brazilian Portuguese.
-
 ---
 
 ## Features
@@ -36,7 +34,7 @@ files.
   copies; automatic safety copy before restoring; “start a new world” (archives the current one); configuration history
   with restore.
 - **Files**: raw config file editor for advanced use.
-- Mobile-friendly.
+- Mobile-friendly, in **English, Portuguese and Spanish**: the language is detected from the browser/OS and can be changed in the menu.
 
 **Panel security**
 - Default login `admin` / `admin` with a **mandatory password change on first access**. Keeping the default password is
@@ -87,6 +85,7 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 | `RCON_PASSWORD` | Remote console password (used internally by the panel). |
 | `PANEL_TZ` | Time zone for schedules (e.g. `America/Sao_Paulo`). |
 | `DAILY_RESTART` | Initial daily restart time(s), e.g. `05:00` (empty = off). Editable in the panel. |
+| `GAME_LANG` | Language of the restart warnings sent to the in-game chat: `en`, `pt` or `es`. |
 | `BIND_IP` | IP the game listens on (default `0.0.0.0`). |
 | `PANEL_BIND` | IP the panel listens on (default `127.0.0.1`). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Optional initial panel login instead of `admin` / `admin`. |
@@ -142,8 +141,8 @@ The panel's tests run during the image build (`cargo test`).
 
 ## Contributing
 
-This is an **open source** project and **contributions are welcome**: bug reports, ideas, translations (the panel UI is
-in Portuguese for now), documentation and code. See [CONTRIBUTING.md](CONTRIBUTING.md) and feel free to open an issue
+This is an **open source** project and **contributions are welcome**: bug reports, ideas, translations (new languages go
+in `panel-rs/static/i18n.json`), documentation and code. See [CONTRIBUTING.md](CONTRIBUTING.md) and feel free to open an issue
 or a pull request.
 
 ## License

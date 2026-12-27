@@ -34,7 +34,7 @@ e `.lua` à mão.
   cópias manuais; cópia de segurança automática antes de restaurar; “começar mundo novo” (arquiva o atual); histórico
   de configurações com restauração.
 - **Arquivos**: editor dos arquivos de configuração, para casos avançados.
-- Funciona no celular. Interface em português.
+- Funciona no celular, em **português, inglês e espanhol**: o idioma é detectado pelo navegador/sistema e pode ser trocado no menu.
 
 **Segurança do painel**
 - Login padrão `admin` / `admin` com **troca obrigatória no primeiro acesso**. É possível manter a senha padrão,
@@ -84,6 +84,7 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 | `RCON_PASSWORD` | Senha do console remoto (uso interno do painel). |
 | `PANEL_TZ` | Fuso horário dos agendamentos (ex.: `America/Sao_Paulo`). |
 | `DAILY_RESTART` | Horário(s) iniciais de reinício diário, ex.: `05:00` (vazio = desligado). Editável no painel. |
+| `GAME_LANG` | Idioma dos avisos de reinício enviados ao chat do jogo: `en`, `pt` ou `es`. |
 | `BIND_IP` | IP onde o jogo escuta (padrão `0.0.0.0`). |
 | `PANEL_BIND` | IP onde o painel escuta (padrão `127.0.0.1`). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Opcional: login inicial do painel, se não quiser `admin` / `admin`. |

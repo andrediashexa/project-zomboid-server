@@ -10,28 +10,29 @@
 <body>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-mark">🧟</span><div><b id="srv-name">Servidor</b><small>Project Zomboid</small></div></div>
+    <div class="brand"><span class="brand-mark">🧟</span><div><b id="srv-name"></b><small>Project Zomboid</small></div></div>
     <div class="side-status" id="side-status"><span class="dot"></span><span class="txt">…</span></div>
     <nav id="nav">
-      <a href="#/" data-r="">🏠<span>Painel</span></a>
-      <a href="#/jogadores" data-r="jogadores">👥<span>Jogadores</span></a>
-      <a href="#/console" data-r="console">⌨<span>Console</span></a>
-      <div class="nav-sep">Configurações</div>
-      <a href="#/servidor" data-r="servidor">⚙<span>Servidor</span></a>
-      <a href="#/mundo" data-r="mundo">🌎<span>Regras do mundo</span></a>
-      <a href="#/nascimento" data-r="nascimento">📍<span>Nascimento</span></a>
-      <div class="nav-sep">Manutenção</div>
-      <a href="#/agendamentos" data-r="agendamentos">🕒<span>Agendamentos</span></a>
-      <a href="#/backups" data-r="backups">💾<span>Backups</span></a>
-      <a href="#/arquivos" data-r="arquivos">📄<span>Arquivos</span></a>
+      <a href="#/" data-r="">🏠<span data-i18n="Painel">Painel</span></a>
+      <a href="#/jogadores" data-r="jogadores">👥<span data-i18n="Jogadores">Jogadores</span></a>
+      <a href="#/console" data-r="console">⌨<span data-i18n="Console">Console</span></a>
+      <div class="nav-sep" data-i18n="Configurações">Configurações</div>
+      <a href="#/servidor" data-r="servidor">⚙<span data-i18n="Servidor">Servidor</span></a>
+      <a href="#/mundo" data-r="mundo">🌎<span data-i18n="Regras do mundo">Regras do mundo</span></a>
+      <a href="#/nascimento" data-r="nascimento">📍<span data-i18n="Nascimento">Nascimento</span></a>
+      <div class="nav-sep" data-i18n="Manutenção">Manutenção</div>
+      <a href="#/agendamentos" data-r="agendamentos">🕒<span data-i18n="Agendamentos">Agendamentos</span></a>
+      <a href="#/backups" data-r="backups">💾<span data-i18n="Backups">Backups</span></a>
+      <a href="#/arquivos" data-r="arquivos">📄<span data-i18n="Arquivos">Arquivos</span></a>
     </nav>
-    <a class="logout" href="#" id="chpass">🔑 Alterar senha</a>
-    <a class="logout" href="/logout" style="margin-top:0">↩ Sair</a>
+    <div class="side-foot"><span data-lang-picker></span></div>
+    <a class="logout" href="#" id="chpass">🔑 <span data-i18n="Alterar senha">Alterar senha</span></a>
+    <a class="logout" href="/logout" style="margin-top:0">↩ <span data-i18n="Sair">Sair</span></a>
   </aside>
   <div class="main">
     <header class="topbar">
-      <button class="btn btn-ghost menu-btn" id="menu-btn" aria-label="Menu">☰</button>
-      <h1 id="page-title">Painel</h1>
+      <button class="btn btn-ghost menu-btn" id="menu-btn" aria-label="Menu" data-i18n-title="Menu">☰</button>
+      <h1 id="page-title"></h1>
       <div class="top-actions" id="top-actions"></div>
     </header>
     <div id="banners"></div>
@@ -40,6 +41,7 @@
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
+<script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

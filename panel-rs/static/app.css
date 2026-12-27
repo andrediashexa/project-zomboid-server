@@ -280,3 +280,8 @@ tbody tr:hover td { background: rgba(255,255,255,.015); }
   table.bk td:last-child { grid-column: 1 / -1; }
   table.bk td:last-child .row { justify-content: flex-start !important; }
 }
+.side-foot { padding: 0 10px 6px; }
+.lang-picker { width: 100%; font-size: 13px; padding: 6px 8px; }
+.login-lang { display: flex; justify-content: center; }
+.login-lang .lang-picker { width: auto; font-size: 12.5px; padding: 4px 8px; background: transparent; }
+.alert > span { flex: 1 1 240px; min-width: 0; }

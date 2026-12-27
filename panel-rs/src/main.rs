@@ -1,3 +1,5 @@
+#[macro_use]
+mod i18n;
 mod auth;
 mod opts;
 mod rcon;
@@ -193,15 +195,15 @@ fn boot_phase(app: &App) -> (String, bool) {
         last.split("progress: ").nth(1).and_then(|s| s.split_whitespace().next()).map(|s| format!(" {s}%")).unwrap_or_default()
     };
     let phase = if tail.contains(">> Iniciando servidor") {
-        "Carregando o mundo…".to_string()
+        tr!("Carregando o mundo…").to_string()
     } else if last.contains("verifying") {
-        format!("Verificando arquivos do jogo{}", pct())
+        format!("{}{}", tr!("Verificando arquivos do jogo"), pct())
     } else if last.contains("downloading") {
-        format!("Baixando atualização{}", pct())
+        format!("{}{}", tr!("Baixando atualização"), pct())
     } else if tail.contains(">> Instalando") || tail.contains("Steam") {
-        "Atualizando o jogo…".to_string()
+        tr!("Atualizando o jogo…").to_string()
     } else {
-        "Preparando…".to_string()
+        tr!("Preparando…").to_string()
     };
     (phase, alive)
 }
@@ -229,7 +231,7 @@ async fn status_loop(app: S) {
                     st.phase = b;
                 } else if app.hold().exists() {
                     st.state = "stopped".into();
-                    st.phase = "Parado pelo painel".into();
+                    st.phase = tr!("Parado pelo painel").into();
                 } else {
                     let (phase, alive) = boot_phase(&app);
                     if alive {
@@ -237,7 +239,7 @@ async fn status_loop(app: S) {
                         st.phase = phase;
                     } else {
                         st.state = "offline".into();
-                        st.phase = "Sem resposta. O container pode estar parado (docker compose start pz).".into();
+                        st.phase = tr!("Sem resposta. O container pode estar parado (docker compose start pz).").into();
                     }
                 }
             }
@@ -255,25 +257,39 @@ fn steps(minutes: u32) -> Vec<u32> {
 }
 
 async fn run_action(app: S, kind: String, minutes: u32) {
-    let verb = if kind == "stop" { "desligando" } else { "reiniciando" };
+    let gl = game_lang();
     let st = steps(minutes);
     for (i, m) in st.iter().enumerate() {
-        set_pending_msg(&app, format!("{} em {m} min", if kind == "stop" { "Desligamento" } else { "Reinício" }));
-        let _ = app.rcon.exec(&format!("servermsg \"Servidor {verb} em {m} minuto(s)!\"")).await;
+        set_pending_msg(&app, if kind == "stop" { tr!("Desligamento em {0} min", m) } else { tr!("Reinício em {0} min", m) });
+        let warn = if kind == "stop" {
+            i18n::tr_in(&gl, "Servidor desligando em {0} minuto(s)!", &[m.to_string()])
+        } else {
+            i18n::tr_in(&gl, "Servidor reiniciando em {0} minuto(s)!", &[m.to_string()])
+        };
+        let _ = app.rcon.exec(&format!("servermsg \"{}\"", q(&warn))).await;
         let next = st.get(i + 1).copied().unwrap_or(0);
         tokio::time::sleep(Duration::from_secs(((m - next) * 60) as u64)).await;
     }
-    set_pending_msg(&app, "Salvando e encerrando…".into());
+    set_pending_msg(&app, tr!("Salvando e encerrando…").into());
     if kind == "stop" {
         let _ = std::fs::create_dir_all(app.panel_dir());
         let _ = std::fs::write(app.hold(), b"");
     }
-    let _ = app.rcon.exec(&format!("servermsg \"Servidor {verb} agora...\"")).await;
+    let now = if kind == "stop" { i18n::tr_in(&gl, "Servidor desligando agora...", &[]) } else { i18n::tr_in(&gl, "Servidor reiniciando agora...", &[]) };
+    let _ = app.rcon.exec(&format!("servermsg \"{}\"", q(&now))).await;
     let _ = app.rcon.exec_timeout("save", Duration::from_secs(60)).await;
     tokio::time::sleep(Duration::from_secs(5)).await;
     let _ = app.rcon.exec("quit").await;
     tokio::time::sleep(Duration::from_secs(3)).await;
     *app.pending.lock().unwrap() = None;
+}
+
+/// Idioma das mensagens enviadas aos jogadores no chat do jogo (GAME_LANG: pt, en ou es).
+fn game_lang() -> String {
+    match std::env::var("GAME_LANG").unwrap_or_default().to_lowercase().as_str() {
+        l @ ("pt" | "en" | "es") => l.to_string(),
+        _ => "en".to_string(),
+    }
 }
 
 fn set_pending_msg(app: &App, msg: String) {
@@ -285,13 +301,13 @@ fn set_pending_msg(app: &App, msg: String) {
 fn schedule_action(app: &S, kind: &str, minutes: u32) -> Result<(), String> {
     let mut g = app.pending.lock().unwrap();
     if g.is_some() {
-        return Err("Já existe uma ação agendada. Cancele-a primeiro.".into());
+        return Err(tr!("Já existe uma ação agendada. Cancele-a primeiro.").into());
     }
     let task = tokio::spawn(run_action(app.clone(), kind.to_string(), minutes));
     let p = Pending {
         kind: kind.into(),
         at: Utc::now() + chrono::Duration::minutes(minutes as i64),
-        msg: "Agendado".into(),
+        msg: tr!("Agendado").into(),
     };
     *g = Some((p, task.abort_handle()));
     Ok(())
@@ -375,7 +391,7 @@ async fn auth_mw(State(app): State<S>, req: Request, next: Next) -> Response {
     }
     if !authed(&app, req.headers()) {
         return if path.starts_with("/api/") {
-            err(StatusCode::UNAUTHORIZED, "sessão expirada").into_response()
+            err(StatusCode::UNAUTHORIZED, tr!("sessão expirada")).into_response()
         } else {
             Redirect::to("/login").into_response()
         };
@@ -384,14 +400,14 @@ async fn auth_mw(State(app): State<S>, req: Request, next: Next) -> Response {
     let must_change = app.creds.lock().unwrap().must_change;
     if must_change && !(path == "/setup" || path == "/logout" || path.starts_with("/api/account/")) {
         return if path.starts_with("/api/") {
-            (StatusCode::FORBIDDEN, Json(json!({ "error": "Defina a senha do painel primeiro.", "must_change": true }))).into_response()
+            (StatusCode::FORBIDDEN, Json(json!({ "error": tr!("Defina a senha do painel primeiro."), "must_change": true }))).into_response()
         } else {
             Redirect::to("/setup").into_response()
         };
     }
     // CSRF: toda escrita precisa do cabeçalho customizado (navegadores não o enviam cross-site sem CORS)
     if req.method() != axum::http::Method::GET && req.headers().get("x-pz").is_none() {
-        return err(StatusCode::FORBIDDEN, "requisição inválida").into_response();
+        return err(StatusCode::FORBIDDEN, tr!("requisição inválida")).into_response();
     }
     next.run(req).await
 }
@@ -479,29 +495,29 @@ async fn api_account(State(app): State<S>, headers: HeaderMap, Json(r): Json<Acc
     let first = c.must_change;
     if r.action == "keep" {
         if !first {
-            return Err(bad("Opção disponível só no primeiro acesso."));
+            return Err(bad(tr!("Opção disponível só no primeiro acesso.")));
         }
         if !r.ack {
-            return Err(bad("Marque a confirmação de que entende o risco."));
+            return Err(bad(tr!("Marque a confirmação de que entende o risco.")));
         }
         c.must_change = false;
         c.default_kept = true;
         c.save(&app.auth_path()).map_err(ioerr)?;
         *app.creds.lock().unwrap() = c;
-        return Ok(Json(json!({ "msg": "Senha padrão mantida. Você pode trocá-la quando quiser em “Alterar senha”." })));
+        return Ok(Json(json!({ "msg": tr!("Senha padrão mantida. Você pode trocá-la quando quiser em “Alterar senha”.") })));
     }
     // fora do primeiro acesso, exige a senha atual
     if !first {
         let (cc, cur) = (c.clone(), r.current.clone());
         if !tokio::task::spawn_blocking(move || auth::check(&cc.hash, &cur)).await.unwrap_or(false) {
             tokio::time::sleep(Duration::from_millis(800)).await;
-            return Err(bad("Senha atual incorreta."));
+            return Err(bad(tr!("Senha atual incorreta.")));
         }
     }
     let user = if r.user.trim().is_empty() { c.user.clone() } else { r.user.trim().to_string() };
     auth::validate(&user, &r.password, &r.confirm).map_err(bad)?;
     let pw = r.password.clone();
-    c.hash = tokio::task::spawn_blocking(move || auth::hash(&pw)).await.map_err(|_| bad("falha interna"))?;
+    c.hash = tokio::task::spawn_blocking(move || auth::hash(&pw)).await.map_err(|_| bad(tr!("falha interna")))?;
     c.user = user;
     c.must_change = false;
     c.default_kept = false;
@@ -511,7 +527,7 @@ async fn api_account(State(app): State<S>, headers: HeaderMap, Json(r): Json<Acc
     // encerra as outras sessões
     let me = session_of(&headers);
     app.sessions.lock().unwrap().retain(|k, _| Some(k) == me.as_ref());
-    Ok(Json(json!({ "msg": "Senha alterada. Outras sessões abertas foram encerradas." })))
+    Ok(Json(json!({ "msg": tr!("Senha alterada. Outras sessões abertas foram encerradas.") })))
 }
 
 // ============================================================ API: status / servidor
@@ -546,38 +562,43 @@ async fn api_server(State(app): State<S>, Path(action): Path<String>, Json(body)
     match action.as_str() {
         "start" => {
             if let Some(b) = app.busy.lock().unwrap().clone() {
-                return Err(bad(format!("Aguarde: {b}")));
+                return Err(bad(tr!("Aguarde: {0}", b)));
             }
             let _ = std::fs::remove_file(app.hold());
-            Ok(Json(json!({ "msg": "Iniciando o servidor. Leva cerca de 2 minutos." })))
+            Ok(Json(json!({ "msg": tr!("Iniciando o servidor. Leva cerca de 2 minutos.") })))
         }
         "stop" | "restart" => {
             if state != "online" {
                 if action == "stop" {
                     std::fs::create_dir_all(app.panel_dir()).map_err(ioerr)?;
                     std::fs::write(app.hold(), b"").map_err(ioerr)?;
-                    return Ok(Json(json!({ "msg": "Servidor marcado como parado." })));
+                    return Ok(Json(json!({ "msg": tr!("Servidor marcado como parado.") })));
                 }
-                return Err(bad("O servidor não está online."));
+                return Err(bad(tr!("O servidor não está online.")));
             }
             schedule_action(&app, &action, minutes).map_err(bad)?;
-            let what = if action == "stop" { "Desligamento" } else { "Reinício" };
-            Ok(Json(json!({ "msg": if minutes == 0 { format!("{what} em andamento…") } else { format!("{what} agendado para daqui a {minutes} min.") } })))
+            let msg = match (action == "stop", minutes == 0) {
+                (true, true) => tr!("Desligamento em andamento…").to_string(),
+                (false, true) => tr!("Reinício em andamento…").to_string(),
+                (true, false) => tr!("Desligamento agendado para daqui a {0} min.", minutes),
+                (false, false) => tr!("Reinício agendado para daqui a {0} min.", minutes),
+            };
+            Ok(Json(json!({ "msg": msg })))
         }
         "cancel" => {
             let taken = app.pending.lock().unwrap().take();
             match taken {
                 Some((p, h)) => {
                     h.abort();
-                    let _ = app.rcon.exec("servermsg \"Reinício/desligamento cancelado.\"").await;
-                    Ok(Json(json!({ "msg": format!("{} cancelado.", if p.kind == "stop" { "Desligamento" } else { "Reinício" }) })))
+                    let _ = app.rcon.exec(&format!("servermsg \"{}\"", q(&i18n::tr_in(&game_lang(), "Reinício/desligamento cancelado.", &[])))).await;
+                    Ok(Json(json!({ "msg": if p.kind == "stop" { tr!("Desligamento cancelado.") } else { tr!("Reinício cancelado.") } })))
                 }
-                None => Err(bad("Nada agendado.")),
+                None => Err(bad(tr!("Nada agendado."))),
             }
         }
         "save" => app.rcon.exec_timeout("save", Duration::from_secs(60)).await.map(|o| Json(json!({ "msg": o }))).map_err(bad),
         "reload" => app.rcon.exec("reloadoptions").await.map(|o| Json(json!({ "msg": o }))).map_err(bad),
-        _ => Err(bad("ação desconhecida")),
+        _ => Err(bad(tr!("ação desconhecida"))),
     }
 }
 
@@ -662,7 +683,7 @@ async fn api_player_action(State(app): State<S>, Json(r): Json<PlayerAction>) ->
         "access" => {
             const LV: &[&str] = &["admin", "moderator", "overseer", "gm", "observer", "user", "none"];
             if !LV.contains(&a.as_str()) {
-                return Err(bad("Nível inválido"));
+                return Err(bad(tr!("Nível inválido")));
             }
             format!("setaccesslevel \"{u}\" \"{a}\"")
         }
@@ -676,11 +697,11 @@ async fn api_player_action(State(app): State<S>, Json(r): Json<PlayerAction>) ->
         "invisible" => format!("invisible \"{u}\""),
         "adduser" => {
             if a.len() < 3 {
-                return Err(bad("Senha muito curta"));
+                return Err(bad(tr!("Senha muito curta")));
             }
             format!("adduser \"{u}\" \"{a}\"")
         }
-        _ => return Err(bad("ação desconhecida")),
+        _ => return Err(bad(tr!("ação desconhecida"))),
     };
     app.rcon.exec(&cmd).await.map(|o| Json(json!({ "msg": if o.trim().is_empty() { "Feito.".to_string() } else { o } }))).map_err(bad)
 }
@@ -734,7 +755,7 @@ async fn api_console_cmd(State(app): State<S>, Json(r): Json<CmdReq>) -> ApiResu
         return Err(bad("Comando vazio"));
     }
     if cmd == "quit" {
-        return Err(bad("Use os botões Reiniciar/Parar para desligar com segurança."));
+        return Err(bad(tr!("Use os botões Reiniciar/Parar para desligar com segurança.")));
     }
     app.rcon.exec_timeout(cmd, Duration::from_secs(30)).await.map(|o| Json(json!({ "msg": o }))).map_err(bad)
 }
@@ -745,7 +766,7 @@ fn which(file: &str) -> Result<(OptFile, &'static str), (StatusCode, Json<Value>
     match file {
         "ini" => Ok((OptFile::Ini, "ini")),
         "sandbox" => Ok((OptFile::Sandbox, "sandbox")),
-        _ => Err(err(StatusCode::NOT_FOUND, "arquivo desconhecido")),
+        _ => Err(err(StatusCode::NOT_FOUND, tr!("arquivo desconhecido"))),
     }
 }
 
@@ -770,19 +791,19 @@ struct ChangesReq {
 async fn api_options_save(State(app): State<S>, Path(file): Path<String>, Json(r): Json<ChangesReq>) -> ApiResult {
     let (kind, key) = which(&file)?;
     if r.changes.is_empty() {
-        return Err(bad("Nenhuma alteração"));
+        return Err(bad(tr!("Nenhuma alteração")));
     }
     let path = app.file_path(key).unwrap();
     if let (Some(client), Some(disk)) = (r.mtime, mtime(&path)) {
         if (disk - client).num_milliseconds().abs() > 1000 {
-            return Err(err(StatusCode::CONFLICT, "O arquivo foi alterado por outra pessoa ou pelo jogo. Recarregue a página para ver a versão atual."));
+            return Err(err(StatusCode::CONFLICT, tr!("O arquivo foi alterado por outra pessoa ou pelo jogo. Recarregue a página para ver a versão atual.")));
         }
     }
     let text = std::fs::read_to_string(&path).map_err(ioerr)?;
     let new = opts::apply(kind, &text, &r.changes).map_err(bad)?;
     let bk = backup_file(&app, &path).map_err(ioerr)?;
     write_atomic(&path, &new).map_err(ioerr)?;
-    Ok(Json(json!({ "msg": format!("{} alteração(ões) salvas.", r.changes.len()), "backup": bk, "mtime": mtime(&path) })))
+    Ok(Json(json!({ "msg": tr!("{0} alteração(ões) salvas.", r.changes.len()), "backup": bk, "mtime": mtime(&path) })))
 }
 
 // ============================================================ API: spawn
@@ -819,7 +840,7 @@ async fn api_schedule(State(app): State<S>) -> Json<Value> {
 
 async fn api_schedule_save(State(app): State<S>, Json(mut s): Json<Schedule>) -> ApiResult {
     for t in &s.times {
-        NaiveTime::parse_from_str(t, "%H:%M").map_err(|_| bad(format!("Horário inválido: {t}")))?;
+        NaiveTime::parse_from_str(t, "%H:%M").map_err(|_| bad(tr!("Horário inválido: {0}", t)))?;
     }
     s.times.sort();
     s.times.dedup();
@@ -827,7 +848,7 @@ async fn api_schedule_save(State(app): State<S>, Json(mut s): Json<Schedule>) ->
     std::fs::create_dir_all(app.panel_dir()).map_err(ioerr)?;
     std::fs::write(schedule_path(&app), serde_json::to_vec_pretty(&s).unwrap()).map_err(ioerr)?;
     *app.schedule.lock().unwrap() = s;
-    Ok(Json(json!({ "msg": "Agendamento salvo.", "next": next_restart(&app) })))
+    Ok(Json(json!({ "msg": tr!("Agendamento salvo."), "next": next_restart(&app) })))
 }
 
 // ============================================================ API: backups e arquivos
@@ -868,7 +889,7 @@ fn safe_name(n: &str) -> bool {
 
 async fn api_config_backup(State(app): State<S>, Path(name): Path<String>) -> ApiResult {
     if !safe_name(&name) {
-        return Err(bad("nome inválido"));
+        return Err(bad(tr!("nome inválido")));
     }
     let text = std::fs::read_to_string(app.backup_dir().join(&name)).map_err(ioerr)?;
     Ok(Json(json!({ "content": text })))
@@ -876,7 +897,7 @@ async fn api_config_backup(State(app): State<S>, Path(name): Path<String>) -> Ap
 
 async fn api_config_restore(State(app): State<S>, Path(name): Path<String>) -> ApiResult {
     if !safe_name(&name) {
-        return Err(bad("nome inválido"));
+        return Err(bad(tr!("nome inválido")));
     }
     let n = &app.cfg.name;
     let target = [
@@ -888,16 +909,16 @@ async fn api_config_restore(State(app): State<S>, Path(name): Path<String>) -> A
     .into_iter()
     .find(|(p, _)| name.starts_with(p.as_str()))
     .map(|(_, k)| k)
-    .ok_or_else(|| bad("backup não corresponde a um arquivo conhecido"))?;
+    .ok_or_else(|| bad(tr!("backup não corresponde a um arquivo conhecido")))?;
     let path = app.file_path(target).unwrap();
     let content = std::fs::read_to_string(app.backup_dir().join(&name)).map_err(ioerr)?;
     let bk = backup_file(&app, &path).map_err(ioerr)?;
     write_atomic(&path, &content).map_err(ioerr)?;
-    Ok(Json(json!({ "msg": format!("Restaurado. A versão anterior foi guardada como {bk}.") })))
+    Ok(Json(json!({ "msg": tr!("Restaurado. A versão anterior foi guardada como {0}.", bk) })))
 }
 
 async fn api_file(State(app): State<S>, Path(key): Path<String>) -> ApiResult {
-    let path = app.file_path(&key).ok_or_else(|| err(StatusCode::NOT_FOUND, "arquivo desconhecido"))?;
+    let path = app.file_path(&key).ok_or_else(|| err(StatusCode::NOT_FOUND, tr!("arquivo desconhecido")))?;
     let text = std::fs::read_to_string(&path).map_err(ioerr)?;
     Ok(Json(json!({ "content": text, "path": path.strip_prefix(&app.cfg.zdir).unwrap_or(&path).to_string_lossy(), "mtime": mtime(&path) })))
 }
@@ -908,11 +929,11 @@ struct FileReq {
 }
 
 async fn api_file_save(State(app): State<S>, Path(key): Path<String>, Json(r): Json<FileReq>) -> ApiResult {
-    let path = app.file_path(&key).ok_or_else(|| err(StatusCode::NOT_FOUND, "arquivo desconhecido"))?;
+    let path = app.file_path(&key).ok_or_else(|| err(StatusCode::NOT_FOUND, tr!("arquivo desconhecido")))?;
     let content = r.content.replace("\r\n", "\n");
     let bk = backup_file(&app, &path).map_err(ioerr)?;
     write_atomic(&path, &content).map_err(ioerr)?;
-    Ok(Json(json!({ "msg": format!("Arquivo salvo (backup: {bk})."), "mtime": mtime(&path) })))
+    Ok(Json(json!({ "msg": tr!("Arquivo salvo (backup: {0}).", bk), "mtime": mtime(&path) })))
 }
 
 // ============================================================ API: mundo (restaurar, novo, cópias)
@@ -956,19 +977,19 @@ struct WorldReq {
 
 async fn api_world_action(State(app): State<S>, Path(action): Path<String>, Json(r): Json<WorldReq>) -> ApiResult {
     let label = match action.as_str() {
-        "restore" => "Restaurando backup…",
-        "new" => "Arquivando o mundo atual…",
-        "snapshot" => "Copiando o mundo…",
-        "delete" => "Apagando cópia…",
-        _ => return Err(bad("ação desconhecida")),
+        "restore" => tr!("Restaurando backup…"),
+        "new" => tr!("Arquivando o mundo atual…"),
+        "snapshot" => tr!("Copiando o mundo…"),
+        "delete" => tr!("Apagando cópia…"),
+        _ => return Err(bad(tr!("ação desconhecida"))),
     };
     if action != "delete" && !game_idle(&app) {
-        return Err(err(StatusCode::CONFLICT, "Pare o servidor pelo painel antes (botão Parar) e espere ele aparecer como “Parado”."));
+        return Err(err(StatusCode::CONFLICT, tr!("Pare o servidor pelo painel antes (botão Parar) e espere ele aparecer como “Parado”.")));
     }
     {
         let mut b = app.busy.lock().unwrap();
         if let Some(x) = b.as_ref() {
-            return Err(err(StatusCode::CONFLICT, format!("Já existe uma operação em andamento: {x}")));
+            return Err(err(StatusCode::CONFLICT, tr!("Já existe uma operação em andamento: {0}", x)));
         }
         *b = Some(label.into());
     }
@@ -981,12 +1002,12 @@ async fn api_world_action(State(app): State<S>, Path(action): Path<String>, Json
             "snapshot" => w
                 .snapshot("manual", false)
                 .map_err(|e| e.to_string())
-                .and_then(|s| s.map(|s| format!("Cópia criada: “{s}”.")).ok_or_else(|| "Não há mundo para copiar.".to_string())),
+                .and_then(|s| s.map(|s| tr!("Cópia criada: “{0}”.", s)).ok_or_else(|| tr!("Não há mundo para copiar.").to_string())),
             _ => w.delete_snapshot(&r.id),
         }
     })
     .await
-    .unwrap_or_else(|e| Err(format!("falha interna: {e}")));
+    .unwrap_or_else(|e| Err(tr!("falha interna: {0}", e)));
     *app.busy.lock().unwrap() = None;
     res.map(|m| Json(json!({ "msg": m }))).map_err(bad)
 }
@@ -998,6 +1019,12 @@ async fn index() -> Html<&'static str> {
 }
 async fn app_js() -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")], include_str!("../static/app.js"))
+}
+async fn i18n_js() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")],
+        concat!("window.I18N = ", include_str!("../static/i18n.json"), ";\n", include_str!("../static/i18n.js")),
+    )
 }
 async fn favicon() -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, "max-age=86400")],
@@ -1036,7 +1063,7 @@ async fn main() {
         sessions: Mutex::new(HashMap::new()),
         fails: Mutex::new(HashMap::new()),
         pending: Mutex::new(None),
-        status: Mutex::new(Status { state: "starting".into(), phase: "Consultando…".into(), ..Default::default() }),
+        status: Mutex::new(Status { state: "starting".into(), phase: tr!("Consultando…").into(), ..Default::default() }),
         schedule: Mutex::new(schedule),
         fired: Mutex::new(HashMap::new()),
         busy: Mutex::new(None),
@@ -1073,6 +1100,7 @@ async fn main() {
         .route("/setup", get(setup_page))
         .route("/static/app.js", get(app_js))
         .route("/static/app.css", get(app_css))
+        .route("/static/i18n.js", get(i18n_js))
         .route("/favicon.ico", get(favicon))
         .route("/static/favicon.svg", get(favicon))
         .nest("/api", api)

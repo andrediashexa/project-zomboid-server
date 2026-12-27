@@ -31,7 +31,7 @@ async fn read_packet(s: &mut TcpStream) -> Result<(i32, i32, String), String> {
     s.read_exact(&mut len).await.map_err(|e| e.to_string())?;
     let len = i32::from_le_bytes(len);
     if !(10..=1_048_576).contains(&len) {
-        return Err(format!("pacote RCON inválido ({len} bytes)"));
+        return Err(tr!("pacote RCON inválido ({0} bytes)", len));
     }
     let mut buf = vec![0u8; len as usize];
     s.read_exact(&mut buf).await.map_err(|e| e.to_string())?;
@@ -53,13 +53,13 @@ impl Rcon {
     pub async fn exec_timeout(&self, cmd: &str, t: Duration) -> Result<String, String> {
         let _g = self.lock.lock().await;
         timeout(t, async {
-            let mut s = TcpStream::connect(&self.addr).await.map_err(|_| "Servidor fora do ar (sem conexão com o console).".to_string())?;
+            let mut s = TcpStream::connect(&self.addr).await.map_err(|_| tr!("Servidor fora do ar (sem conexão com o console).").to_string())?;
             s.write_all(&packet(1, AUTH, &self.password)).await.map_err(|e| e.to_string())?;
             loop {
                 let (id, typ, _) = read_packet(&mut s).await?;
                 if typ == AUTH_RESPONSE {
                     if id == -1 {
-                        return Err("senha RCON inválida".to_string());
+                        return Err(tr!("senha RCON inválida").to_string());
                     }
                     break;
                 }

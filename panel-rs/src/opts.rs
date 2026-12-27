@@ -320,33 +320,33 @@ fn fmt_num(v: f64) -> String {
 }
 
 fn validate(o: &Opt, v: &str) -> Result<String, String> {
-    let name = o.label_pt.map(|s| s.to_string()).unwrap_or_else(|| o.label.clone());
+    let name = o.id.clone();
     if o.locked {
-        return Err(format!("{name}: opção gerenciada pelo servidor"));
+        return Err(tr!("{0}: opção gerenciada pelo servidor", name));
     }
     if v.contains('\n') || v.contains('\r') {
-        return Err(format!("{name}: quebra de linha não é permitida"));
+        return Err(tr!("{0}: quebra de linha não é permitida", name));
     }
     let range = |n: f64| -> Result<(), String> {
-        if let Some(mn) = o.min { if n < mn { return Err(format!("{name}: mínimo {mn}")); } }
-        if let Some(mx) = o.max { if n > mx { return Err(format!("{name}: máximo {mx}")); } }
+        if let Some(mn) = o.min { if n < mn { return Err(tr!("{0}: mínimo {1}", name, mn)); } }
+        if let Some(mx) = o.max { if n > mx { return Err(tr!("{0}: máximo {1}", name, mx)); } }
         Ok(())
     };
     match o.kind {
-        "bool" => match v { "true" | "false" => Ok(v.to_string()), _ => Err(format!("{name}: valor inválido")) },
+        "bool" => match v { "true" | "false" => Ok(v.to_string()), _ => Err(tr!("{0}: valor inválido", name)) },
         "int" => {
-            let n: i64 = v.trim().parse().map_err(|_| format!("{name}: precisa ser número inteiro"))?;
+            let n: i64 = v.trim().parse().map_err(|_| tr!("{0}: precisa ser número inteiro", name))?;
             range(n as f64)?;
             Ok(n.to_string())
         }
         "float" => {
-            let n: f64 = v.trim().replace(',', ".").parse().map_err(|_| format!("{name}: precisa ser número"))?;
-            if !n.is_finite() { return Err(format!("{name}: número inválido")); }
+            let n: f64 = v.trim().replace(',', ".").parse().map_err(|_| tr!("{0}: precisa ser número", name))?;
+            if !n.is_finite() { return Err(tr!("{0}: número inválido", name)); }
             range(n)?;
             Ok(fmt_num(n))
         }
         "enum" => {
-            if o.options.iter().any(|e| e.v == v) { Ok(v.to_string()) } else { Err(format!("{name}: opção inválida")) }
+            if o.options.iter().any(|e| e.v == v) { Ok(v.to_string()) } else { Err(tr!("{0}: opção inválida", name)) }
         }
         _ => Ok(v.trim().to_string()),
     }
@@ -359,7 +359,7 @@ pub fn apply(file: File, text: &str, changes: &HashMap<String, String>) -> Resul
     let mut lines: Vec<String> = text.lines().map(|s| s.to_string()).collect();
     let mut errors = Vec::new();
     for (id, v) in changes {
-        let Some(o) = by_id.get(id.as_str()) else { errors.push(format!("{id}: opção desconhecida")); continue };
+        let Some(o) = by_id.get(id.as_str()) else { errors.push(tr!("{0}: opção desconhecida", id)); continue };
         match validate(o, v) {
             Ok(val) => {
                 lines[o.line] = match file {
@@ -406,7 +406,7 @@ pub fn parse_spawns(text: &str) -> Vec<Spawn> {
 
 pub fn apply_spawns(text: &str, enabled: &[String]) -> Result<String, String> {
     if enabled.is_empty() {
-        return Err("Escolha pelo menos uma cidade".into());
+        return Err(tr!("Escolha pelo menos uma cidade").into());
     }
     let mut out: Vec<String> = Vec::new();
     for l in text.lines() {
@@ -429,34 +429,34 @@ pub fn categories(file: File) -> Vec<Category> {
     let c = |id, name, icon| Category { id, name, icon };
     match file {
         File::Ini => vec![
-            c("principais", "Principais", "★"),
-            c("geral", "Geral", "⚙"),
-            c("jogadores", "Jogadores e exibição", "👤"),
-            c("pvp", "PvP e segurança", "⚔"),
-            c("safehouse", "Safehouses e facções", "🏠"),
-            c("chat", "Chat, voz e Discord", "💬"),
-            c("mundo", "Mundo e itens", "🌎"),
-            c("mods", "Mods e mapas", "🧩"),
-            c("saves", "Saves e backups", "💾"),
-            c("rede", "Rede e desempenho", "📡"),
-            c("anticheat", "Anti-cheat e logs", "🛡"),
-            c("outros", "Outros", "…"),
+            c("principais", tr!("Principais"), "★"),
+            c("geral", tr!("Geral"), "⚙"),
+            c("jogadores", tr!("Jogadores e exibição"), "👤"),
+            c("pvp", tr!("PvP e segurança"), "⚔"),
+            c("safehouse", tr!("Safehouses e facções"), "🏠"),
+            c("chat", tr!("Chat, voz e Discord"), "💬"),
+            c("mundo", tr!("Mundo e itens"), "🌎"),
+            c("mods", tr!("Mods e mapas"), "🧩"),
+            c("saves", tr!("Saves e backups"), "💾"),
+            c("rede", tr!("Rede e desempenho"), "📡"),
+            c("anticheat", tr!("Anti-cheat e logs"), "🛡"),
+            c("outros", tr!("Outros"), "…"),
         ],
         File::Sandbox => vec![
-            c("principais", "Principais", "★"),
-            c("populacao", "População de zumbis", "🧟"),
-            c("zumbis", "Comportamento dos zumbis", "🧠"),
-            c("tempo", "Tempo e calendário", "🕒"),
-            c("mundo", "Mundo e eventos", "🌎"),
-            c("loot", "Loot e itens", "🎒"),
-            c("natureza", "Natureza, clima e agricultura", "🌱"),
-            c("personagem", "Personagem e sobrevivência", "❤"),
-            c("combate", "Combate e armas", "🔫"),
-            c("veiculos", "Veículos", "🚗"),
-            c("animais", "Animais", "🐄"),
-            c("mapa", "Mapa", "🗺"),
-            c("xp", "Experiência (XP)", "📈"),
-            c("outros", "Outros", "…"),
+            c("principais", tr!("Principais"), "★"),
+            c("populacao", tr!("População de zumbis"), "🧟"),
+            c("zumbis", tr!("Comportamento dos zumbis"), "🧠"),
+            c("tempo", tr!("Tempo e calendário"), "🕒"),
+            c("mundo", tr!("Mundo e eventos"), "🌎"),
+            c("loot", tr!("Loot e itens"), "🎒"),
+            c("natureza", tr!("Natureza, clima e agricultura"), "🌱"),
+            c("personagem", tr!("Personagem e sobrevivência"), "❤"),
+            c("combate", tr!("Combate e armas"), "🔫"),
+            c("veiculos", tr!("Veículos"), "🚗"),
+            c("animais", tr!("Animais"), "🐄"),
+            c("mapa", tr!("Mapa"), "🗺"),
+            c("xp", tr!("Experiência (XP)"), "📈"),
+            c("outros", tr!("Outros"), "…"),
         ],
     }
 }

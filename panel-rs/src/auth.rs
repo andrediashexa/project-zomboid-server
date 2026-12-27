@@ -84,19 +84,19 @@ impl Creds {
 /// Valida um novo usuário/senha. Retorna a mensagem de erro, se houver.
 pub fn validate(user: &str, pass: &str, confirm: &str) -> Result<(), &'static str> {
     if user.is_empty() || user.len() > 32 || !user.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) {
-        return Err("Usuário inválido: use de 1 a 32 letras, números, ponto, hífen ou sublinhado.");
+        return Err(tr!("Usuário inválido: use de 1 a 32 letras, números, ponto, hífen ou sublinhado."));
     }
     if pass != confirm {
-        return Err("A confirmação não confere com a nova senha.");
+        return Err(tr!("A confirmação não confere com a nova senha."));
     }
     if pass.chars().count() < 8 {
-        return Err("A senha precisa ter pelo menos 8 caracteres.");
+        return Err(tr!("A senha precisa ter pelo menos 8 caracteres."));
     }
     if pass.chars().count() > 128 {
-        return Err("Senha longa demais (máx. 128).");
+        return Err(tr!("Senha longa demais (máx. 128)."));
     }
     if pass.eq_ignore_ascii_case(user) || pass == DEFAULT_PASS {
-        return Err("Escolha uma senha diferente do usuário e de “admin”.");
+        return Err(tr!("Escolha uma senha diferente do usuário e de “admin”."));
     }
     Ok(())
 }

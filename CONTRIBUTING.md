@@ -1,13 +1,13 @@
 # Contributing · Contribuindo · Contribuyendo
 
 🇬🇧 This is an open source project (MIT) and **contributions are very welcome**: bug reports, ideas, translations
-(the panel UI is currently in Portuguese), documentation and code.
+(`panel-rs/static/i18n.json`), documentation and code.
 
 🇧🇷 Este é um projeto de código aberto (MIT) e **ajudas são muito bem-vindas**: relatos de bugs, ideias, traduções
-(a interface do painel está em português), documentação e código.
+(`panel-rs/static/i18n.json`), documentação e código.
 
 🇪🇸 Este es un proyecto de código abierto (MIT) y **las contribuciones son muy bienvenidas**: reportes de errores,
-ideas, traducciones (la interfaz del panel está en portugués), documentación y código.
+ideas, traducciones (`panel-rs/static/i18n.json`), documentación y código.
 
 ## How to · Como · Cómo
 

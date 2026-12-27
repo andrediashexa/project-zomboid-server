@@ -3,41 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Primeiro acesso · Painel Project Zomboid</title>
+<title>Project Zomboid</title>
 <link rel="stylesheet" href="/static/app.css">
 <link rel="icon" href="/static/favicon.svg">
 </head>
 <body class="login-body">
 <div class="login-card setup-card">
-  <div class="brand brand-lg"><span class="brand-mark">🧟</span><div><b>Primeiro acesso</b><small>Defina a senha do painel</small></div></div>
-  <p class="mut setup-intro">Este painel está com o login padrão <code>admin</code> / <code>admin</code>, que qualquer pessoa conhece. Escolha uma senha nova para continuar.</p>
+  <div class="brand brand-lg"><span class="brand-mark">🧟</span><div><b data-i18n="Primeiro acesso">Primeiro acesso</b><small data-i18n="Defina a senha do painel">Defina a senha do painel</small></div></div>
+  <p class="mut setup-intro" data-i18n="Este painel está com o login padrão admin / admin, que qualquer pessoa conhece. Escolha uma senha nova para continuar.">Este painel está com o login padrão admin / admin, que qualquer pessoa conhece. Escolha uma senha nova para continuar.</p>
   <div id="err" class="alert alert-bad" hidden></div>
 
   <form id="f" autocomplete="on">
-    <label class="field-label" for="u">Usuário</label>
+    <label class="field-label" for="u" data-i18n="Usuário">Usuário</label>
     <input id="u" name="username" autocomplete="username" value="admin" maxlength="32" required>
-    <label class="field-label" for="p1">Nova senha <span class="mut">(mínimo 8 caracteres)</span></label>
+    <label class="field-label" for="p1" data-i18n="Nova senha (mínimo 8 caracteres)">Nova senha (mínimo 8 caracteres)</label>
     <input id="p1" type="password" autocomplete="new-password" minlength="8" maxlength="128" required autofocus>
     <div class="meter" aria-hidden="true"><span id="meter"></span></div>
-    <label class="field-label" for="p2">Repita a nova senha</label>
+    <label class="field-label" for="p2" data-i18n="Repita a nova senha">Repita a nova senha</label>
     <input id="p2" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-    <button class="btn btn-primary btn-block" id="go">Salvar e entrar</button>
+    <button class="btn btn-primary btn-block" id="go" data-i18n="Salvar e entrar">Salvar e entrar</button>
   </form>
 
   <details class="keep">
-    <summary>Prefiro manter admin / admin</summary>
+    <summary data-i18n="Prefiro manter admin / admin">Prefiro manter admin / admin</summary>
     <div class="alert alert-warn">
-      <div>
-        <b>Não recomendado.</b> Qualquer pessoa que alcance este endereço poderá entrar no painel e
-        <b>desligar o servidor, apagar mundos, banir jogadores e ver as senhas</b> do servidor.
-        Só faça isso se o painel estiver numa rede totalmente fechada.
-      </div>
+      <div><b data-i18n="Não recomendado.">Não recomendado.</b> <span data-i18n="Qualquer pessoa que alcance este endereço poderá entrar no painel e desligar o servidor, apagar mundos, banir jogadores e ver as senhas do servidor. Só faça isso se o painel estiver numa rede totalmente fechada.">Qualquer pessoa que alcance este endereço poderá entrar no painel e desligar o servidor, apagar mundos, banir jogadores e ver as senhas do servidor. Só faça isso se o painel estiver numa rede totalmente fechada.</span></div>
     </div>
-    <label class="ack"><input type="checkbox" id="ack"> Entendo o risco e quero manter a senha padrão por minha conta.</label>
-    <button class="btn btn-danger btn-block" id="keep" disabled>Manter admin / admin</button>
+    <label class="ack"><input type="checkbox" id="ack"> <span data-i18n="Entendo o risco e quero manter a senha padrão por minha conta.">Entendo o risco e quero manter a senha padrão por minha conta.</span></label>
+    <button class="btn btn-danger btn-block" id="keep" disabled data-i18n="Manter admin / admin">Manter admin / admin</button>
   </details>
-  <a class="mut setup-out" href="/logout">Sair</a>
+  <div class="login-lang"><span data-lang-picker></span></div>
+  <a class="mut setup-out" href="/logout" data-i18n="Sair">Sair</a>
 </div>
+<script src="/static/i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const showErr = m => { const e = $('#err'); e.textContent = m; e.hidden = false; };
@@ -45,7 +43,7 @@ async function post(body) {
   const r = await fetch('/api/account/password', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pz': '1' }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) { location.href = '/login'; return; }
-  if (!r.ok) throw new Error(d.error || 'Erro ' + r.status);
+  if (!r.ok) throw new Error(tS(d.error) || t('Erro {0}', r.status));
   location.href = '/';
 }
 $('#p1').addEventListener('input', e => {
@@ -56,7 +54,7 @@ $('#p1').addEventListener('input', e => {
 $('#f').addEventListener('submit', async e => {
   e.preventDefault();
   $('#err').hidden = true;
-  if ($('#p1').value !== $('#p2').value) return showErr('As senhas não conferem.');
+  if ($('#p1').value !== $('#p2').value) return showErr(t('As senhas não conferem.'));
   $('#go').disabled = true;
   try { await post({ action: 'change', user: $('#u').value.trim(), password: $('#p1').value, confirm: $('#p2').value }); }
   catch (er) { showErr(er.message); $('#go').disabled = false; }

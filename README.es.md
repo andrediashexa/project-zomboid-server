@@ -8,8 +8,6 @@ Servidor dedicado de **Project Zomboid (Build 42)** en Docker, con un **panel we
 Rust. El panel expone **todas las opciones del juego** con una interfaz pensada para quien no quiere editar archivos
 `.ini` y `.lua` a mano.
 
-> La interfaz del panel está en portugués de Brasil.
-
 ---
 
 ## Funciones
@@ -38,7 +36,7 @@ Rust. El panel expone **todas las opciones del juego** con una interfaz pensada 
   juego o copias manuales; copia de seguridad automática antes de restaurar; “empezar un mundo nuevo” (archiva el
   actual); historial de configuraciones con restauración.
 - **Archivos**: editor de los archivos de configuración para uso avanzado.
-- Funciona en el móvil.
+- Funciona en el móvil, en **español, inglés y portugués**: el idioma se detecta según el navegador/sistema y se puede cambiar en el menú.
 
 **Seguridad del panel**
 - Acceso por defecto `admin` / `admin` con **cambio de contraseña obligatorio en el primer acceso**. Se puede mantener
@@ -89,6 +87,7 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `RCON_PASSWORD` | Contraseña de la consola remota (uso interno del panel). |
 | `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |
 | `DAILY_RESTART` | Hora(s) inicial(es) de reinicio diario, p. ej. `05:00` (vacío = desactivado). Editable en el panel. |
+| `GAME_LANG` | Idioma de los avisos de reinicio enviados al chat del juego: `en`, `pt` o `es`. |
 | `BIND_IP` | IP donde escucha el juego (por defecto `0.0.0.0`). |
 | `PANEL_BIND` | IP donde escucha el panel (por defecto `127.0.0.1`). |
 | `PANEL_USER` / `PANEL_PASSWORD` | Opcional: acceso inicial al panel en lugar de `admin` / `admin`. |
