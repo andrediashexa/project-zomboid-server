@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/branding/banners/pzs-readme-1600x500.png" alt="Project Zomboid Server — Docker dedicated server" width="100%">
+</p>
+
 # Project Zomboid dedicated server in Docker + Rust web panel
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -194,6 +198,10 @@ A MAJOR version bump means the changelog lists something you need to do (for exa
 This is an **open source** project and **contributions are welcome**: bug reports, ideas, translations (new languages go
 in `panel-rs/static/i18n.json`), documentation and code. See [CONTRIBUTING.md](CONTRIBUTING.md) and feel free to open an issue
 or a pull request.
+
+## Visual identity
+
+The logo, icons, banners, colours and brand guide live in [`assets/branding/`](assets/branding/README.md). The web panel uses them too (favicon, logo, palette and fonts).
 
 ## License
 

@@ -3,15 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Zomboid</title>
+<title>Project Zomboid Server</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="/static/favicon.svg">
+<link rel="icon" href="/static/brand/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/pzs-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/brand/pzs-icon-180.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#1E1C1A">
 </head>
 <body class="login-body">
 <form class="login-card" method="post" action="/login">
-  <div class="brand brand-lg"><div><b data-i18n="Painel do servidor">Painel do servidor</b><small>Project Zomboid</small></div></div>
+  <img class="login-logo" src="/static/brand/pzs-logo-512.png" alt="Project Zomboid Server" width="220" height="220">
+  <div class="brand brand-lg"><div><b data-i18n="Painel do servidor">Painel do servidor</b><small data-i18n="Implante. Hospede. Sobreviva.">Implante. Hospede. Sobreviva.</small></div></div>
   <div id="err" class="alert alert-bad" hidden></div>
   <label class="field-label" for="u" data-i18n="Usuário">Usuário</label>
   <input id="u" name="u" autocomplete="username" required autofocus>

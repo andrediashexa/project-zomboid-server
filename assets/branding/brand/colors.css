@@ -1,0 +1,23 @@
+/* Project Zomboid Server — brand tokens, v1.0 */
+:root {
+  --pzs-olive: #A1A461;
+  --pzs-steel: #8DA6B0;
+  --pzs-orange: #ED640D;
+  --pzs-charcoal: #1E1C1A;
+  --pzs-bone: #E7E2D6;
+  --pzs-surface: #292D26;
+  --pzs-muted: #B8C5C6;
+
+  --pzs-background: var(--pzs-charcoal);
+  --pzs-panel: var(--pzs-surface);
+  --pzs-text: var(--pzs-bone);
+  --pzs-text-muted: var(--pzs-muted);
+  --pzs-primary: var(--pzs-olive);
+  --pzs-link: var(--pzs-steel);
+  --pzs-accent: var(--pzs-orange);
+  --pzs-accent-text: var(--pzs-charcoal);
+
+  --pzs-font-heading: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pzs-font-body: "Inter", system-ui, sans-serif;
+  --pzs-font-mono: "DejaVu Sans Mono", ui-monospace, monospace;
+}

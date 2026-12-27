@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- New visual identity from the brand kit, stored in `assets/branding/`: the web panel uses the logo, icons, favicon,
+  web app manifest, the Charcoal / Bone / Olive / Steel / Hazard Orange palette and the Barlow Condensed + Inter fonts;
+  the READMEs open with the project banner.
+
 ### Added
 - `MEM_LIMIT` sets the game container memory cap (default `6g`, previously fixed) and `CPUS` an optional CPU limit
   (default `0`, no limit), both in `.env`.

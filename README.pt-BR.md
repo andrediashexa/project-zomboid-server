@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/branding/banners/pzs-readme-1600x500.png" alt="Project Zomboid Server — servidor dedicado em Docker" width="100%">
+</p>
+
 # Servidor dedicado de Project Zomboid em Docker + painel web em Rust
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -193,6 +197,10 @@ Uma mudança de versão MAJOR significa que o changelog lista algo que você pre
 
 Este é um projeto **de código aberto** e **ajudas são bem-vindas**: relatos de bugs, ideias, traduções, documentação e
 código. Veja o [CONTRIBUTING.md](CONTRIBUTING.md) e fique à vontade para abrir uma issue ou um pull request.
+
+## Identidade visual
+
+Logo, ícones, banners, cores e guia da marca ficam em [`assets/branding/`](assets/branding/README.md). O painel web usa a mesma identidade (favicon, logo, paleta e fontes).
 
 ## Licença
 

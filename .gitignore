@@ -4,3 +4,4 @@ docker-compose.override.yml
 panel-rs/target/
 *.bak
 NOTES.local.md
+Project_Zomboid_Server_Brand_Kit.zip

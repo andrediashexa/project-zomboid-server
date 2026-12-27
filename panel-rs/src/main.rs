@@ -1212,9 +1212,28 @@ async fn i18n_js() -> impl IntoResponse {
         concat!("window.I18N = ", include_str!("../static/i18n.json"), ";\n", include_str!("../static/i18n.js")),
     )
 }
-async fn favicon() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, "max-age=86400")],
-     r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🧟</text></svg>"#)
+// Identidade visual (assets/branding): ícones e logo embutidos no binário.
+const BRAND: &[(&str, &str, &[u8])] = &[
+    ("favicon.ico", "image/x-icon", include_bytes!("../static/brand/favicon.ico")),
+    ("pzs-icon-32.png", "image/png", include_bytes!("../static/brand/pzs-icon-32.png")),
+    ("pzs-icon-128.png", "image/png", include_bytes!("../static/brand/pzs-icon-128.png")),
+    ("pzs-icon-180.png", "image/png", include_bytes!("../static/brand/pzs-icon-180.png")),
+    ("pzs-icon-192.png", "image/png", include_bytes!("../static/brand/pzs-icon-192.png")),
+    ("pzs-icon-512.png", "image/png", include_bytes!("../static/brand/pzs-icon-512.png")),
+    ("pzs-logo-512.png", "image/png", include_bytes!("../static/brand/pzs-logo-512.png")),
+];
+async fn brand_file(Path(name): Path<String>) -> Response {
+    match BRAND.iter().find(|(n, _, _)| *n == name) {
+        Some((_, ct, bytes)) => ([(header::CONTENT_TYPE, *ct), (header::CACHE_CONTROL, "max-age=604800")], *bytes).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+async fn favicon() -> Response {
+    brand_file(Path("favicon.ico".to_string())).await
+}
+async fn manifest() -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/manifest+json"), (header::CACHE_CONTROL, "max-age=86400")],
+     r##"{"name":"Project Zomboid Server","short_name":"PZS","start_url":"/","display":"standalone","theme_color":"#1E1C1A","background_color":"#1E1C1A","icons":[{"src":"/static/brand/pzs-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/static/brand/pzs-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}"##)
 }
 async fn app_css() -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "no-cache")], include_str!("../static/app.css"))
@@ -1293,7 +1312,8 @@ async fn main() {
         .route("/static/app.css", get(app_css))
         .route("/static/i18n.js", get(i18n_js))
         .route("/favicon.ico", get(favicon))
-        .route("/static/favicon.svg", get(favicon))
+        .route("/static/brand/{name}", get(brand_file))
+        .route("/static/manifest.webmanifest", get(manifest))
         .nest("/api", api)
         .layer(middleware::from_fn_with_state(app.clone(), auth_mw))
         .with_state(app);

@@ -1,0 +1,27 @@
+{
+  "name": "Project Zomboid Server",
+  "version": "1.0",
+  "colors": {
+    "survivalOlive": "#A1A461",
+    "steelBlue": "#8DA6B0",
+    "hazardOrange": "#ED640D",
+    "charcoal": "#1E1C1A",
+    "boneWhite": "#E7E2D6",
+    "surface": "#292D26",
+    "muted": "#B8C5C6"
+  },
+  "semantic": {
+    "background": "#1E1C1A",
+    "panel": "#292D26",
+    "text": "#E7E2D6",
+    "primary": "#A1A461",
+    "link": "#8DA6B0",
+    "accent": "#ED640D",
+    "accentText": "#1E1C1A"
+  },
+  "typography": {
+    "heading": "Barlow Condensed",
+    "body": "Inter",
+    "mono": "DejaVu Sans Mono"
+  }
+}
