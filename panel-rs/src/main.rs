@@ -544,6 +544,7 @@ async fn api_status(State(app): State<S>) -> Json<Value> {
         .unwrap_or(false);
     Json(json!({
         "name": app.cfg.name,
+        "version": env!("CARGO_PKG_VERSION"),
         "status": st,
         "pending": pending,
         "restart_needed": restart_needed && st.state == "online",

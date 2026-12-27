@@ -87,6 +87,7 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 | `PANEL_TZ` | Time zone for schedules (e.g. `America/Sao_Paulo`). |
 | `STEAM_API_KEY` | Optional. Enables searching mods by name in the panel ([get a key](https://steamcommunity.com/dev/apikey)). Pasting links works without it. |
 | `DAILY_RESTART` | Initial daily restart time(s), e.g. `05:00` (empty = off). Editable in the panel. |
+| `STEAM_VALIDATE` | `1` makes SteamCMD check every game file on each start (slow, minutes). Off by default: updates are still downloaded; the full check only runs on the first install. |
 | `GAME_LANG` | Language of the restart warnings sent to the in-game chat: `en`, `pt` or `es`. |
 | `BIND_IP` | IP the game listens on (default `0.0.0.0`). |
 | `PANEL_BIND` | IP the panel listens on (default `127.0.0.1`). |
@@ -111,6 +112,9 @@ IPv6 disabled, remove the `[…]` port lines from `docker-compose.yml`.
 | Stop / start everything | `docker compose down` / `docker compose up -d` |
 | Admin console command | `docker compose exec pz pzcmd servermsg "Hello"` |
 | Other commands | `players`, `save`, `kick "name"`, `setaccesslevel "name" admin`, `adduser "name" "password"` |
+
+**Restarting from the panel** warns players, saves the world and quits the game; the `pz` container then exits
+and Docker (`restart: unless-stopped`) starts it again. A restart takes about a minute (longer when the game updates).
 
 **Stopping from the panel** creates `data/zomboid/.panel/hold`. While it exists, the `pz` container stays up but the game
 does not start, even after a host reboot. To start without the panel: `rm data/zomboid/.panel/hold`.
@@ -157,10 +161,29 @@ panel-rs/             Web panel (Rust: axum + tokio; HTML/CSS/JS frontend embedd
   static/             UI
 docker-compose.yml
 .env.example
+scripts/release.sh    Cuts a release (VERSION, Cargo.toml, tag)
+CHANGELOG.md          What changed in each version
+VERSION               Current version
 data/                 (created at runtime, not versioned) game install, world, configs, backups
 ```
 
 The panel's tests run during the image build (`cargo test`).
+
+## Versions and upgrades
+
+Releases follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) and are published as
+[GitHub releases](https://github.com/andrediashexa/project-zomboid-server/releases); what changed in each one is in
+[CHANGELOG.md](CHANGELOG.md). The panel shows its version in the sidebar.
+
+To upgrade (the world and settings in `data/` are kept):
+
+```bash
+git fetch --tags
+git checkout vX.Y.Z            # the release you want
+docker compose up -d --build
+```
+
+A MAJOR version bump means the changelog lists something you need to do (for example a renamed `.env` variable).
 
 ## Contributing
 

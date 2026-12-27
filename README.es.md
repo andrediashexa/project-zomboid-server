@@ -89,6 +89,7 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |
 | `STEAM_API_KEY` | Opcional. Activa la búsqueda de mods por nombre en el panel ([obtener clave](https://steamcommunity.com/dev/apikey)). Pegar enlaces funciona sin ella. |
 | `DAILY_RESTART` | Hora(s) inicial(es) de reinicio diario, p. ej. `05:00` (vacío = desactivado). Editable en el panel. |
+| `STEAM_VALIDATE` | `1` hace que SteamCMD compruebe todos los archivos del juego en cada inicio (lento, minutos). Desactivado por defecto: las actualizaciones se siguen descargando; la comprobación completa solo se hace en la primera instalación. |
 | `GAME_LANG` | Idioma de los avisos de reinicio enviados al chat del juego: `en`, `pt` o `es`. |
 | `BIND_IP` | IP donde escucha el juego (por defecto `0.0.0.0`). |
 | `PANEL_BIND` | IP donde escucha el panel (por defecto `127.0.0.1`). |
@@ -113,6 +114,9 @@ IPv6 desactivado, quita las líneas de puerto con `[…]` de `docker-compose.yml
 | Detener / arrancar todo | `docker compose down` / `docker compose up -d` |
 | Comando de administrador | `docker compose exec pz pzcmd servermsg "Hola"` |
 | Otros comandos | `players`, `save`, `kick "nombre"`, `setaccesslevel "nombre" admin`, `adduser "nombre" "contraseña"` |
+
+**Reiniciar desde el panel** avisa a los jugadores, guarda el mundo y cierra el juego; el contenedor `pz` sale y Docker
+(`restart: unless-stopped`) lo vuelve a iniciar. El reinicio tarda alrededor de un minuto (más si el juego se actualiza).
 
 **Detener desde el panel** crea `data/zomboid/.panel/hold`. Mientras exista, el contenedor `pz` sigue en marcha pero el
 juego no arranca, ni siquiera tras reiniciar la máquina. Para iniciar sin el panel: `rm data/zomboid/.panel/hold`.
@@ -159,10 +163,30 @@ panel-rs/             Panel web (Rust: axum + tokio; frontend HTML/CSS/JS embebi
   static/             Interfaz
 docker-compose.yml
 .env.example
+scripts/release.sh    Genera una versión (VERSION, Cargo.toml, tag)
+CHANGELOG.md          Qué cambió en cada versión
+VERSION               Versión actual
 data/                 (se crea al ejecutar, no versionado) juego instalado, mundo, configuración, copias
 ```
 
 Las pruebas del panel se ejecutan durante el build de la imagen (`cargo test`).
+
+## Versiones y actualización
+
+Las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/) (`MAJOR.MINOR.PATCH`) y se publican como
+[releases en GitHub](https://github.com/andrediashexa/project-zomboid-server/releases); lo que cambió en cada una está
+en [CHANGELOG.md](CHANGELOG.md). El panel muestra la versión en la barra lateral.
+
+Para actualizar (el mundo y la configuración en `data/` se conservan):
+
+```bash
+git fetch --tags
+git checkout vX.Y.Z            # la versión que quieras
+docker compose up -d --build
+```
+
+Un cambio de versión MAJOR significa que el changelog indica algo que debes hacer (por ejemplo, una variable del
+`.env` renombrada).
 
 ## Contribuir
 

@@ -86,6 +86,7 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 | `PANEL_TZ` | Fuso horário dos agendamentos (ex.: `America/Sao_Paulo`). |
 | `STEAM_API_KEY` | Opcional. Ativa a busca de mods por nome no painel ([obter chave](https://steamcommunity.com/dev/apikey)). Colar links funciona sem ela. |
 | `DAILY_RESTART` | Horário(s) iniciais de reinício diário, ex.: `05:00` (vazio = desligado). Editável no painel. |
+| `STEAM_VALIDATE` | `1` faz o SteamCMD conferir todos os arquivos do jogo a cada início (lento, minutos). Desligado por padrão: as atualizações continuam sendo baixadas; a conferência completa só roda na primeira instalação. |
 | `GAME_LANG` | Idioma dos avisos de reinício enviados ao chat do jogo: `en`, `pt` ou `es`. |
 | `BIND_IP` | IP onde o jogo escuta (padrão `0.0.0.0`). |
 | `PANEL_BIND` | IP onde o painel escuta (padrão `127.0.0.1`). |
@@ -110,6 +111,9 @@ IPv6 desativado, remova as linhas de porta com `[…]` do `docker-compose.yml`.
 | Parar / subir tudo | `docker compose down` / `docker compose up -d` |
 | Comando de admin no console | `docker compose exec pz pzcmd servermsg "Olá"` |
 | Outros comandos | `players`, `save`, `kick "nome"`, `setaccesslevel "nome" admin`, `adduser "nome" "senha"` |
+
+**Reiniciar pelo painel** avisa os jogadores, salva o mundo e encerra o jogo; o container `pz` então sai e o Docker
+(`restart: unless-stopped`) o inicia de novo. O reinício leva cerca de um minuto (mais quando o jogo se atualiza).
 
 **Parar pelo painel**: o painel cria `data/zomboid/.panel/hold`. Com esse arquivo presente, o container `pz` continua
 no ar, mas o jogo não sobe, nem após reinício da máquina. Para iniciar sem o painel: `rm data/zomboid/.panel/hold`.
@@ -156,10 +160,30 @@ panel-rs/             Painel web (Rust: axum + tokio; frontend HTML/CSS/JS embut
   static/             Interface
 docker-compose.yml
 .env.example
+scripts/release.sh    Gera uma versão (VERSION, Cargo.toml, tag)
+CHANGELOG.md          O que mudou em cada versão
+VERSION               Versão atual
 data/                 (criado em execução, não versionado) jogo instalado, mundo, configs, backups
 ```
 
 Os testes do painel rodam durante o build da imagem (`cargo test`).
+
+## Versões e atualização
+
+As versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`) e são publicadas
+como [releases no GitHub](https://github.com/andrediashexa/project-zomboid-server/releases); o que mudou em cada uma
+está no [CHANGELOG.md](CHANGELOG.md). O painel mostra a versão na barra lateral.
+
+Para atualizar (o mundo e as configurações em `data/` são mantidos):
+
+```bash
+git fetch --tags
+git checkout vX.Y.Z            # a versão desejada
+docker compose up -d --build
+```
+
+Uma mudança de versão MAJOR significa que o changelog lista algo que você precisa fazer (por exemplo, uma variável do
+`.env` renomeada).
 
 ## Contribuindo
 
