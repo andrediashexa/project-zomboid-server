@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `MEM_LIMIT` sets the game container memory cap (default `6g`, previously fixed).
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

@@ -81,6 +81,7 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 | `SERVER_PASSWORD` | Senha para entrar no servidor.¹ |
 | `MAX_PLAYERS` | Máximo de jogadores.¹ |
 | `MAX_RAM` | Memória da JVM (ex.: `4g`). |
+| `MEM_LIMIT` | Teto de memória do container do jogo (padrão `6g`). Mantenha cerca de 3-4 GB acima de `MAX_RAM`. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Conta de admin criada dentro do jogo no primeiro start. |
 | `RCON_PASSWORD` | Senha do console remoto (uso interno do painel). |
 | `PANEL_TZ` | Fuso horário dos agendamentos (ex.: `America/Sao_Paulo`). |

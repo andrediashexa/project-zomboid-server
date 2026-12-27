@@ -15,7 +15,7 @@ services:
       - ./data/server:/opt/pzserver
       - ./data/zomboid:/home/pz/Zomboid
     stop_grace_period: 90s
-    mem_limit: 6g
+    mem_limit: ${MEM_LIMIT:-6g}   # teto do container: MAX_RAM (heap Java) + ~3-4 GB
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }

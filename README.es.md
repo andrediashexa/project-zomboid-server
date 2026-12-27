@@ -84,6 +84,7 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `SERVER_PASSWORD` | Contraseña para entrar al servidor.¹ |
 | `MAX_PLAYERS` | Máximo de jugadores.¹ |
 | `MAX_RAM` | Memoria de la JVM (p. ej. `4g`). |
+| `MEM_LIMIT` | Límite de memoria del contenedor del juego (por defecto `6g`). Mantenlo unos 3-4 GB por encima de `MAX_RAM`. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Cuenta de administrador creada en el juego en el primer arranque. |
 | `RCON_PASSWORD` | Contraseña de la consola remota (uso interno del panel). |
 | `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |

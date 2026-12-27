@@ -82,6 +82,7 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 | `SERVER_PASSWORD` | Password to join the server.¹ |
 | `MAX_PLAYERS` | Maximum players.¹ |
 | `MAX_RAM` | JVM memory (e.g. `4g`). |
+| `MEM_LIMIT` | Memory cap of the game container (default `6g`). Keep it about 3-4 GB above `MAX_RAM`. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | In-game admin account created on first start. |
 | `RCON_PASSWORD` | Remote console password (used internally by the panel). |
 | `PANEL_TZ` | Time zone for schedules (e.g. `America/Sao_Paulo`). |
