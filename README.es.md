@@ -96,8 +96,9 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 
 ¹ Se aplican solo en el primer arranque; después, cámbialos en el panel (el `.ini` pasa a mandar).
 
-**IPv6** funciona de serie en el juego y en el panel: define `BIND_IP6` / `PANEL_BIND6` con la IPv6 del servidor (los
-jugadores se conectan a `[dirección]:16261` y el panel abre en `http://[dirección]:8090`). El panel usa una red Docker
+**IPv6** funciona de serie en el juego y en el panel: define `BIND_IP6` / `PANEL_BIND6` con la IPv6 del servidor (el
+panel abre en `http://[dirección]:8090`). **Los jugadores deben conectarse por IPv4**: el cliente del juego en Steam
+se conecta por la red de Steam, que solo funciona en IPv4. Los puertos del juego siguen publicados en IPv6, listos para cuando el cliente lo soporte. El panel usa una red Docker
 propia con IPv6 para ver la dirección real de cada visitante (el bloqueo de login es por persona). Si el host tiene
 IPv6 desactivado, quita las líneas de puerto con `[…]` de `docker-compose.yml`.
 

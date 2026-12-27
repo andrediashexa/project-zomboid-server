@@ -95,7 +95,8 @@ In the game: **Join → Add server**, enter the server IP, port `16261` and the 
 ¹ Applied only on first start; after that, change them in the panel (the `.ini` becomes the source of truth).
 
 **IPv6** works out of the box for both the game and the panel: set `BIND_IP6` / `PANEL_BIND6` to the server's IPv6
-address (players connect to `[address]:16261`, the panel opens at `http://[address]:8090`). The panel runs on its own
+address (the panel opens at `http://[address]:8090`). **Players must join over IPv4**: the Steam build of the game
+client joins through Steam networking, which is IPv4-only. The game ports are still published on IPv6, ready for the day the client supports it. The panel runs on its own
 IPv6-enabled Docker network so it sees each visitor's real address (login lockout is per person). If the host has
 IPv6 disabled, remove the `[…]` port lines from `docker-compose.yml`.
 

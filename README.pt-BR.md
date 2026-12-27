@@ -93,8 +93,9 @@ No jogo: **Join → Add server**, informe o IP do servidor, a porta `16261` e a 
 
 ¹ Aplicados só na primeira inicialização; depois, altere pelo painel (o `.ini` passa a mandar).
 
-**IPv6** funciona de fábrica no jogo e no painel: defina `BIND_IP6` / `PANEL_BIND6` com o IPv6 do servidor (os
-jogadores conectam em `[endereço]:16261` e o painel abre em `http://[endereço]:8090`). O painel roda numa rede Docker
+**IPv6** funciona de fábrica no jogo e no painel: defina `BIND_IP6` / `PANEL_BIND6` com o IPv6 do servidor (o
+painel abre em `http://[endereço]:8090`). **Os jogadores precisam entrar por IPv4**: o cliente do jogo na Steam conecta
+pela rede da Steam, que só funciona em IPv4. As portas do jogo ficam publicadas em IPv6 mesmo assim, prontas para quando o cliente suportar. O painel roda numa rede Docker
 própria com IPv6 para enxergar o endereço real de cada visitante (o bloqueio de login é por pessoa). Se o host tiver
 IPv6 desativado, remova as linhas de porta com `[…]` do `docker-compose.yml`.
 
