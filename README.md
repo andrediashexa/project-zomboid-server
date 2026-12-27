@@ -135,7 +135,9 @@ does not start, even after a host reboot. To start without the panel: `rm data/z
 
 The panel writes `WorkshopItems=`, `Mods=` (Build 42 format, each ID prefixed with `\`) and `Map=` (mod maps before
 the base map) to the server `.ini`, with an automatic backup. Use **Load order** to put frameworks and libraries first.
-Only use mods marked for Build 42: Build 41 mods usually break the world.
+Only use mods marked for Build 42: Build 41 mods usually break the world. The "Build 42" tag is set by each author
+and is not a guarantee: if a mod stops the world from loading, the panel shows **Failed to start** with the error line.
+Disable the last mod you added and the server retries on its own; it keeps retrying about once a minute until then.
 
 ## Backups and restore
 

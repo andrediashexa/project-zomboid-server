@@ -60,8 +60,11 @@ struct Pending {
 
 #[derive(Serialize, Clone, Default)]
 struct Status {
-    state: String, // online | starting | stopped | offline
+    state: String, // online | starting | stopped | offline | error
     phase: String,
+    /// Linha do log que explica a última falha ao carregar o mundo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    crash: Option<String>,
     version: Option<String>,
     players: Vec<String>,
     online_since: Option<DateTime<Utc>>,
@@ -222,6 +225,7 @@ async fn status_loop(app: S) {
         let mut st = Status::default();
         match res {
             Ok(out) => {
+                let _ = std::fs::remove_file(app.panel_dir().join("last-crash"));
                 st.state = "online".into();
                 st.players = out.lines().filter_map(|l| l.strip_prefix('-')).map(|s| s.trim().to_string()).collect();
                 st.version = game_version(&app);
@@ -235,6 +239,10 @@ async fn status_loop(app: S) {
                 } else if app.hold().exists() {
                     st.state = "stopped".into();
                     st.phase = tr!("Parado pelo painel").into();
+                } else if let Ok(c) = std::fs::read_to_string(app.panel_dir().join("last-crash")) {
+                    st.state = "error".into();
+                    st.phase = tr!("O mundo não carregou. Causa mais comum: um mod incompatível. Desative o último mod adicionado; o servidor tenta de novo sozinho.").into();
+                    st.crash = c.lines().nth(1).map(|l| l.trim().to_string());
                 } else {
                     let (phase, alive) = boot_phase(&app);
                     if alive {

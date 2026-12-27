@@ -134,7 +134,9 @@ no ar, mas o jogo não sobe, nem após reinício da máquina. Para iniciar sem o
 
 O painel grava `WorkshopItems=`, `Mods=` (formato do Build 42, cada ID com `\` na frente) e `Map=` (mapas de mods
 antes do mapa base) no `.ini` do servidor, com backup automático. Use **Ordem de carregamento** para colocar frameworks e
-bibliotecas primeiro. Use só mods marcados para o Build 42: mods do Build 41 costumam quebrar o mundo.
+bibliotecas primeiro. Use só mods marcados para o Build 42: mods do Build 41 costumam quebrar o mundo. A marcação "Build 42" é feita pelo
+autor e não é garantia: se um mod impedir o mundo de carregar, o painel mostra **Falha ao iniciar** com a linha do erro.
+Desative o último mod adicionado e o servidor tenta de novo sozinho; até lá, ele tenta cerca de uma vez por minuto.
 
 ## Backups e restauração
 

@@ -137,7 +137,9 @@ juego no arranca, ni siquiera tras reiniciar la máquina. Para iniciar sin el pa
 
 El panel escribe `WorkshopItems=`, `Mods=` (formato de la Build 42, cada ID con `\` delante) y `Map=` (mapas de mods
 antes del mapa base) en el `.ini` del servidor, con copia de seguridad automática. Usa **Orden de carga** para poner
-frameworks y librerías primero. Usa solo mods marcados para la Build 42: los mods de la Build 41 suelen romper el mundo.
+frameworks y librerías primero. Usa solo mods marcados para la Build 42: los mods de la Build 41 suelen romper el mundo. La etiqueta "Build 42" la pone
+cada autor y no es garantía: si un mod impide que el mundo cargue, el panel muestra **Error al iniciar** con la línea
+del error. Desactiva el último mod añadido y el servidor lo reintenta solo; hasta entonces reintenta cada minuto.
 
 ## Copias de seguridad y restauración
 

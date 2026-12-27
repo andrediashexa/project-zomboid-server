@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+### Added
+- If the world fails to load (typically an incompatible mod), the server records the reason, stops the hung
+  game and lets Docker retry; the panel shows "Failed to start" with the log line and a shortcut to Mods.
+  Disabling the bad mod is enough: the next attempt starts normally (#20).
+
+### Changed
+- Mods documentation warns that the Workshop "Build 42" tag is set by the author and is not a guarantee (#20).
+
 ## [1.0.0] - 2026-12-27
 
 ### Changed
@@ -63,7 +73,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - World backup restore, safety snapshots and "start a new world" (#2).
 - Default login admin / admin with a mandatory change on first access (#3).
 
-[Unreleased]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/andrediashexa/project-zomboid-server/compare/v0.2.0...v0.3.0

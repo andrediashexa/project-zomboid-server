@@ -82,6 +82,29 @@ shutdown() {
 }
 trap shutdown SIGTERM SIGINT
 
+# Vigia: se o mundo não carregar (ex.: mod incompatível), o jogo imprime o erro e fica travado sem sair.
+# Registramos o motivo para o painel e encerramos o jogo; o container sai e o Docker tenta de novo.
+# Assim que o mod problemático for desativado no painel, a tentativa seguinte sobe normalmente.
+CONSOLE=/home/pz/Zomboid/server-console.txt
+rm -f "$CONSOLE"   # o jogo recria o log a cada início; apagar evita ler o erro da tentativa anterior
+watch_boot() {
+  local line=""
+  while kill -0 "$$" 2>/dev/null; do
+    sleep 5
+    grep -q "RCON: listening" "$CONSOLE" 2>/dev/null && return 0          # mundo carregou
+    line="$(grep -m1 -E 'World loading could not proceed|GameServer\.main> Exception thrown' "$CONSOLE" 2>/dev/null)" && break
+  done
+  [ -n "$line" ] || return 0
+  { date -Iseconds; echo "$line" | cut -c1-300; } > "$PANEL_DIR/last-crash"
+  echo ">> ERRO: o mundo não carregou (provável mod incompatível). Encerrando o jogo para tentar de novo." | tee -a "$BOOT"
+  sleep 5
+  for p in /proc/[0-9]*; do
+    exe="$(tr '\0' '\n' < "$p/cmdline" 2>/dev/null | head -n1)" || continue
+    [ "${exe##*/}" = "ProjectZomboid64" ] && kill "${p#/proc/}" 2>/dev/null || true
+  done
+}
+watch_boot &
+
 echo ">> Iniciando servidor ${SERVER_NAME}..." | tee -a "$BOOT"
 # O FIFO fica aberto para leitura e escrita no fd 3: o jogo nunca recebe EOF e não há
 # processo auxiliar (antes um "tail -f | ..." prendia o script depois do "quit", e o

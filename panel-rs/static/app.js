@@ -174,6 +174,7 @@ const statusSubs = new Set();
 
 const STATE = {
   online: ['online', 'Online'], starting: ['starting', t('Iniciando')], stopped: ['stopped', t('Parado')], offline: ['offline', 'Offline'],
+  error: ['offline', t('Falha ao iniciar')],
 };
 
 async function pollStatus() {
@@ -203,13 +204,19 @@ function renderChrome() {
   const b = $('#banners');
   b.replaceChildren();
   if (ST.pending) {
-    b.append(h('div', { class: 'alert alert-warn' }, '⏳',
+    b.append(h('div', { class: 'alert alert-warn' },
       h('span', { class: 'grow' }, h('b', {}, ST.pending.kind === 'stop' ? t('Desligamento agendado') : t('Reinício agendado')), ` · ${tS(ST.pending.msg)} · ${t('executa em')} `, h('b', { class: 'cd', 'data-at': ST.pending.at }, countdown(ST.pending.at))),
       h('button', { class: 'btn btn-sm', onclick: () => run(() => api('/server/cancel', { method: 'POST' })).then(pollStatus) }, t('Cancelar'))));
   } else if (ST.restart_needed) {
     b.append(h('div', { class: 'alert alert-info' },
       h('span', { class: 'grow' }, t('Há configurações salvas que só passam a valer depois de reiniciar o servidor.')),
       h('button', { class: 'btn btn-sm', onclick: () => restartFlow() }, t('Reiniciar…'))));
+  }
+  if (ST.status.state === 'error') {
+    b.append(h('div', { class: 'alert alert-bad' },
+      h('span', { class: 'grow' }, h('b', {}, t('O servidor não conseguiu carregar o mundo.')), ' ', tS(ST.status.phase),
+        ST.status.crash && h('div', { class: 'mono', style: { marginTop: '6px', opacity: .8, overflowWrap: 'anywhere' } }, ST.status.crash)),
+      h('a', { class: 'btn btn-sm', href: '#/mods' }, t('Abrir Mods'))));
   }
   if (ST.default_pass) {
     b.append(h('div', { class: 'alert alert-bad' },
