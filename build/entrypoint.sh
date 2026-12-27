@@ -18,8 +18,12 @@ fi
 : > "$BOOT"
 
 echo ">> Instalando/atualizando Project Zomboid Dedicated Server (branch public = Build 42 estável)..."
+# "validate" confere os ~7 GB do jogo e leva minutos: só na primeira instalação ou com STEAM_VALIDATE=1.
+# Sem ele, o SteamCMD continua baixando atualizações normalmente.
+VALIDATE=""
+if [ ! -f "$SERVER_DIR/ProjectZomboid64.json" ] || [ "${STEAM_VALIDATE:-0}" = "1" ]; then VALIDATE="validate"; fi
 /opt/steamcmd/steamcmd.sh +force_install_dir "$SERVER_DIR" +login anonymous \
-  +app_update 380870 -beta public validate +quit 2>&1 | tee -a "$BOOT"
+  +app_update 380870 -beta public $VALIDATE +quit 2>&1 | tee -a "$BOOT"
 
 # Memória da JVM
 sed -i -E "s/-Xmx[0-9]+[mMgG]/-Xmx${MAX_RAM}/; s/-Xms[0-9]+[mMgG]/-Xms${MAX_RAM}/" "$SERVER_DIR/ProjectZomboid64.json"
@@ -79,9 +83,17 @@ shutdown() {
 trap shutdown SIGTERM SIGINT
 
 echo ">> Iniciando servidor ${SERVER_NAME}..." | tee -a "$BOOT"
-tail -f "$FIFO" | "$SERVER_DIR/start-server.sh" \
+# O FIFO fica aberto para leitura e escrita no fd 3: o jogo nunca recebe EOF e não há
+# processo auxiliar (antes um "tail -f | ..." prendia o script depois do "quit", e o
+# container nunca saía; sem sair, o Docker não religava e o reinício pelo painel travava).
+exec 3<>"$FIFO"
+"$SERVER_DIR/start-server.sh" \
   -servername "$SERVER_NAME" \
   -adminusername "$ADMIN_USERNAME" \
-  -adminpassword "$ADMIN_PASSWORD" &
+  -adminpassword "$ADMIN_PASSWORD" <&3 &
 PZ_PID=$!
+set +e
 wait "$PZ_PID"
+code=$?
+echo ">> Servidor encerrado (código $code). O container sai para o Docker religar." | tee -a "$BOOT"
+exit 0
