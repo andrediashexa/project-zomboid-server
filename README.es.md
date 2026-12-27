@@ -85,6 +85,7 @@ cuenta de jugador (usuario/contraseña) se crea en el primer acceso.
 | `MAX_PLAYERS` | Máximo de jugadores.¹ |
 | `MAX_RAM` | Memoria de la JVM (p. ej. `4g`). |
 | `MEM_LIMIT` | Límite de memoria del contenedor del juego (por defecto `6g`). Mantenlo unos 3-4 GB por encima de `MAX_RAM`. |
+| `CPUS` | Núcleos de CPU que puede usar el juego (por defecto `0` = sin límite). `MAX_RAM`, `MEM_LIMIT` y `CPUS` se aplican tras `docker compose up -d pz`. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Cuenta de administrador creada en el juego en el primer arranque. |
 | `RCON_PASSWORD` | Contraseña de la consola remota (uso interno del panel). |
 | `PANEL_TZ` | Zona horaria de la programación (p. ej. `America/Sao_Paulo`). |

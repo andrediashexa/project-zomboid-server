@@ -16,6 +16,7 @@ services:
       - ./data/zomboid:/home/pz/Zomboid
     stop_grace_period: 90s
     mem_limit: ${MEM_LIMIT:-6g}   # teto do container: MAX_RAM (heap Java) + ~3-4 GB
+    cpus: ${CPUS:-0}              # núcleos que o jogo pode usar; 0 = sem limite
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }
